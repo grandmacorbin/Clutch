@@ -1,0 +1,139 @@
+workspace "Clutch"
+    architecture "x64"
+
+    configurations
+    {
+        "Debug",
+        "Release",
+        "Dist"
+    }
+
+outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+VULKAN_SDK = os.getenv("VULKAN_SDK")
+
+IncludeDir = {}
+IncludeDir["GLFW"] = "Clutch/vendor/glfw/include"
+IncludeDir["VulkanSDK"] = "%{VULKAN_SDK}/Include"
+
+include "Clutch/vendor/glfw"
+
+project "Clutch"
+    location "Clutch"
+    kind "SharedLib"
+    language "C++"
+
+    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+
+    pchheader "ctpch.h"
+    pchsource "Clutch/src/ctpch.cpp"
+
+    files
+    {
+        "%{prj.name}/src/**.h",
+        "%{prj.name}/src/**.cpp",
+        "%{prj.name}/vendor/volk/volk.c",
+        "%{prj.name}/vendor/volk/volk.h",
+    }
+
+    includedirs
+    {
+        "%{prj.name}/src",
+        "%{prj.name}/vendor/spdlog/include",
+        "%{prj.name}/vendor/volk",
+        "%{IncludeDir.GLFW}",
+        "%{IncludeDir.VulkanSDK}"
+    }
+
+    links
+    {
+        "GLFW",
+    }
+
+    filter "system:windows"
+        cppdialect "C++20"
+        staticruntime "On"
+        systemversion "latest"
+        buildoptions "/utf-8"
+
+        defines
+        {
+            "CT_PLATFORM_WINDOWS",
+            "CT_BUILD_DLL",
+        }
+
+        postbuildcommands
+        {
+            ("{COPY} %{cfg.buildtarget.relpath} ../bin/" .. outputdir .. "/Sandbox")
+        }
+
+    filter "files:Clutch/vendor/volk/volk.c"
+        enablepch "off"
+    filter {}
+
+    filter "configurations:Debug"
+        defines "CT_DEBUG"
+        buildoptions "/MDd"
+        symbols "On"
+    
+    filter "configurations:Release"
+        defines "CT_RELEASE"
+        buildoptions "/MD"
+        optimize "On"
+
+    filter "configurations:Dist"
+        defines "CT_DIST"
+        buildoptions "/MD"
+        optimize "On"
+
+project "Sandbox"
+    location "Sandbox"
+    kind "ConsoleApp"
+    language "C++"
+
+    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+
+    files
+    {
+        "%{prj.name}/src/**.h",
+        "%{prj.name}/src/**.cpp"
+    }
+
+    includedirs
+    {
+        "Clutch/vendor/spdlog/include",
+        "Clutch/src"
+    }
+
+    links
+    {
+        "Clutch"
+    }
+
+    filter "system:windows"
+        cppdialect "C++20"
+        staticruntime "On"
+        systemversion "latest"
+        buildoptions "/utf-8"
+
+        defines
+        {
+            "CT_PLATFORM_WINDOWS",
+            "FMT_HEADER_ONLY"
+        }
+
+    filter "configurations:Debug"
+        defines "CT_DEBUG"
+        buildoptions "/MDd"
+        symbols "On"
+    
+    filter "configurations:Release"
+        defines "CT_RELEASE"
+        buildoptions "/MD"
+        optimize "On"
+
+    filter "configurations:Dist"
+        defines "CT_DIST"
+        buildoptions "/MD"
+        optimize "On"

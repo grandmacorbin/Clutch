@@ -1,0 +1,7 @@
+[submodule "Clutch/vendor/spdlog"]
+	path = Clutch/vendor/spdlog
+	url = https://github.com/gabime/spdlog
+
+[submodule "Clutch/vendor/glfw"]
+	path= Clutch/vendor/glfw
+	url = https://github.com/grandmacorbin/glfw
