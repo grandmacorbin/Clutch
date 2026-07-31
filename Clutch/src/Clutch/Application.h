@@ -8,7 +8,7 @@
 #include "Window.h"
 
 namespace Clutch {
-
+	class VulkanContext;
 	class CLUTCH_API Application
 	{
 	public:
@@ -22,6 +22,7 @@ namespace Clutch {
 		void PushLayer(Layer* layer);
 		void PushOverlay(Layer* overlay);
 	private:
+		std::unique_ptr<VulkanContext> m_VulkanContext = nullptr;
 		bool OnWindowClose(WindowCloseEvent& e);
 		std::unique_ptr<Window> m_Window;
 		bool m_Running = true;

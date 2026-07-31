@@ -5,3 +5,12 @@ bin-int/
 
 # Files
 *.user
+*.log
+
+# visual studio
+.vs/
+**.sln
+**.vcxproj
+**.vcxproj.filters
+**.vcxproj.user
+**.csproj

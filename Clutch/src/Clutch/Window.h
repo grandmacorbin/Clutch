@@ -5,6 +5,7 @@
 #include "Clutch/Events/Event.h"
 
 namespace Clutch {
+	class VulkanContext;
 	struct WindowProps
 	{
 		std::string Title;
@@ -35,7 +36,7 @@ namespace Clutch {
 		virtual void SetVSync(bool enabled) = 0;
 		virtual bool IsVSync() const = 0;
 
-		static Window* Create(const WindowProps& props = WindowProps());
+		static Window* Create(VulkanContext* context, const WindowProps& props = WindowProps());
 	};
 
 }

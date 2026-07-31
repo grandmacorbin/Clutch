@@ -32,8 +32,9 @@ project "Clutch"
     {
         "%{prj.name}/src/**.h",
         "%{prj.name}/src/**.cpp",
+        "%{prj.name}/src/**.slang",
         "%{prj.name}/vendor/volk/volk.c",
-        "%{prj.name}/vendor/volk/volk.h",
+        "%{prj.name}/vendor/volk/volk.h"
     }
 
     includedirs
@@ -85,6 +86,19 @@ project "Clutch"
         defines "CT_DIST"
         buildoptions "/MD"
         optimize "On"
+
+    filter "files:**.slang"
+        buildmessage "Compiling Shader %{file.relpath}"
+        buildcommands
+        {
+            '"%{VULKAN_SDK}/Bin/slangc.exe" "%{file.relpath}" -o "%{cfg.targetdir}/shaders/%{file.basename}.spv"'
+        }
+        buildoutputs
+        {
+            "%{cfg.targetdir}/shaders/%{file.basename}.spv"
+        }
+
+    filter {}
 
 project "Sandbox"
     location "Sandbox"

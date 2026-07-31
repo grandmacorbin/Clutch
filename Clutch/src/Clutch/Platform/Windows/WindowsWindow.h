@@ -4,13 +4,14 @@
 #include "volk.h"
 #include "GLFW/glfw3.h"
 #include "Clutch/Platform/Vulkan/VulkanContext.h"
+#include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
 
 namespace Clutch {
 
 	class WindowsWindow : public Window
 	{
 	public:
-		WindowsWindow(const WindowProps& props);
+		WindowsWindow(VulkanContext* context, const WindowProps& props);
 		virtual ~WindowsWindow();
 
 		void OnUpdate() override;
@@ -26,7 +27,8 @@ namespace Clutch {
 		virtual void Shutdown();
 	private:
 		GLFWwindow* m_Window;
-		std::unique_ptr<VulkanContext> m_Context = nullptr;
+		VulkanContext* m_VulkanContext;
+		std::unique_ptr<VulkanSwapchain> m_VulkanSwapchain = nullptr;
 
 		struct WindowData
 		{

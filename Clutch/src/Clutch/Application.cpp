@@ -1,5 +1,6 @@
 #include "ctpch.h"
 #include "Application.h"
+#include "Clutch/Platform/Vulkan/vulkanContext.h"
 
 
 
@@ -9,8 +10,13 @@ namespace Clutch {
 
 	Application::Application()
 	{
-		m_Window = std::unique_ptr<Window>(Window::Create());
+		m_VulkanContext = std::make_unique<VulkanContext>();
+		m_VulkanContext->init();
+
+		m_Window = std::unique_ptr<Window>(Window::Create(m_VulkanContext.get()));
 		m_Window->SetEventCallback(BIND_EVENT_FN(OnEvent));
+
+		
 	}
 	Application::~Application()
 	{

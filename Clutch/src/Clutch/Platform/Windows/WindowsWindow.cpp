@@ -7,20 +7,15 @@
 
 
 namespace Clutch {
-	static bool s_GLFWInitialized = false;
 
-	static void GLFWErrorCallback(int error, const char* description)
+	Window* Window::Create(VulkanContext* context, const WindowProps& props)
 	{
-		CT_CORE_ERROR("GLFW Error ({0}): {1}", error, description);
+		return new WindowsWindow(context, props);
 	}
 
-	Window* Window::Create(const WindowProps& props)
+	WindowsWindow::WindowsWindow(VulkanContext* context, const WindowProps& props)
 	{
-		return new WindowsWindow(props);
-	}
-
-	WindowsWindow::WindowsWindow(const WindowProps& props)
-	{
+		m_VulkanContext = context;
 		Init(props);
 	}
 
@@ -35,26 +30,15 @@ namespace Clutch {
 		m_Data.Width = props.Width;
 		m_Data.Height = props.Height;
 
+
 		CT_CORE_INFO("Creating window {0} ({1}, {2})", props.Title, props.Width, props.Height);
 
-		if (!s_GLFWInitialized)
-		{
-			int success = glfwInit();
-			CT_CORE_ASSERT(success, "Could not initialize GLFW!");
-			glfwSetErrorCallback(GLFWErrorCallback);
-			s_GLFWInitialized = true;
-		}
-
-		if(volkInitialize() != VK_SUCCESS)
-		{
-			CT_CORE_ERROR("Failed to initialize volk!");
-			return;
-		}
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
 		m_Window = glfwCreateWindow((int)props.Width, (int)props.Height, m_Data.Title.c_str(), nullptr, nullptr);
-		m_Context = std::make_unique<VulkanContext>(m_Window);
-		m_Context->init();
+		m_VulkanSwapchain = std::make_unique<VulkanSwapchain>(m_VulkanContext, m_Window);
+		m_VulkanSwapchain->init();
+
 
 		glfwSetWindowUserPointer(m_Window, &m_Data);
 		SetVSync(true);

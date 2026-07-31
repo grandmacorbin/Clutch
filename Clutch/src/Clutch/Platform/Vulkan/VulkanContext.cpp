@@ -10,10 +10,10 @@ namespace Clutch {
 	};
 	std::vector<const char*> requiredDeviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
 
-	VulkanContext::VulkanContext(GLFWwindow* windowHandle)
-		: m_WindowHandle(windowHandle)
+	VulkanContext::VulkanContext()
 	{
 	}
+
 	VulkanContext::~VulkanContext()
 	{
 	}
@@ -24,15 +24,35 @@ namespace Clutch {
 		createInstance();
 		pickPhysicalDevice();
 		createDevice();
-		createSwapchain();
 	}
 	void VulkanContext::present()
 	{
 		// Present the rendered image to the swapchain
 	}
 
+	static bool s_GLFWInitialized = false;
+	static void GLFWErrorCallback(int error, const char* description)
+	{
+		CT_CORE_ERROR("GLFW Error ({0}): {1}", error, description);
+	}
+
 	void VulkanContext::createInstance()
 	{
+		
+
+		if (!s_GLFWInitialized)
+		{
+			int success = glfwInit();
+			CT_CORE_ASSERT(success, "Could not initialize GLFW!");
+			glfwSetErrorCallback(GLFWErrorCallback);
+			s_GLFWInitialized = true;
+		}
+
+		if (volkInitialize() != VK_SUCCESS)
+		{
+			CT_CORE_ERROR("Failed to initialize volk!");
+			return;
+		}
 
 		VkApplicationInfo appInfo{
 			.pApplicationName = "Clutch Application",
@@ -137,11 +157,71 @@ namespace Clutch {
 	void VulkanContext::createDevice()
 	{
 		// Create logical device and retrieve graphics and present queues
-	}
+		uint32_t queueFamilyCount = 0;
+		vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, NULL);
+		
+		VkQueueFamilyProperties* queueFamilyProperties =
+			(VkQueueFamilyProperties*)malloc(queueFamilyCount * sizeof(VkQueueFamilyProperties));
+		vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, queueFamilyProperties);
 
-	void VulkanContext::createSwapchain()
-	{
-		// Create swapchain and retrieve images and image views
+		uint32_t graphisIndex = UINT32_MAX;
+		for (uint32_t i = 0; i < queueFamilyCount; i++)
+		{
+			if (queueFamilyProperties[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+				m_GraphicsIndex = i;
+				break;
+			}
+		}
+
+		float queuePriority = 1.0f;
+		VkDeviceQueueCreateInfo deviceQueueCreateInfo = {
+			.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+			.queueFamilyIndex = m_GraphicsIndex,
+			.queueCount = 1,
+			.pQueuePriorities = &queuePriority,
+		};
+		free(queueFamilyProperties);
+
+		VkPhysicalDeviceExtendedDynamicStateFeaturesEXT extendedDynamicStateFeatures = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT,
+			.pNext = NULL,
+			.extendedDynamicState = VK_TRUE,
+		};
+
+		VkPhysicalDeviceVulkan13Features vulkan13Features = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
+			.pNext = &extendedDynamicStateFeatures,
+			.dynamicRendering = VK_TRUE,
+		};
+
+		VkPhysicalDeviceVulkan11Features vulkan11Features = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
+			.pNext = &vulkan13Features,
+			.shaderDrawParameters = VK_TRUE,
+		};
+
+		VkPhysicalDeviceFeatures2 features2 = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+			.pNext = &vulkan11Features,
+		};
+
+		VkDeviceCreateInfo deviceCreateInfo{
+			.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+			.pNext = &features2,
+			.queueCreateInfoCount = 1,
+			.pQueueCreateInfos = &deviceQueueCreateInfo,
+			.enabledExtensionCount = static_cast<uint32_t>(requiredDeviceExtensions.size()),
+			.ppEnabledExtensionNames = requiredDeviceExtensions.data(),
+		};
+
+		VkResult result = vkCreateDevice(m_PhysicalDevice, &deviceCreateInfo, nullptr, &m_Device);
+		if (result != VK_SUCCESS)
+		{
+			CT_CORE_ERROR("failed to create Device");
+			return;
+		}
+
+		vkGetDeviceQueue(m_Device, m_GraphicsIndex, 0, &m_GraphicsQueue);
 	}
 
 	bool VulkanContext::isDeviceSuitable(VkPhysicalDevice const physicalDevice)
