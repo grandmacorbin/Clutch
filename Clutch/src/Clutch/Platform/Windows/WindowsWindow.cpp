@@ -39,6 +39,12 @@ namespace Clutch {
 		m_VulkanSwapchain = std::make_unique<VulkanSwapchain>(m_VulkanContext, m_Window);
 		m_VulkanSwapchain->init();
 
+		m_VulkanPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get());
+		m_VulkanPipeline->Init();
+
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get());
+		m_VulkanRenderer->Init();
+
 
 		glfwSetWindowUserPointer(m_Window, &m_Data);
 		SetVSync(true);
@@ -129,21 +135,27 @@ namespace Clutch {
 
 	void WindowsWindow::Shutdown()
 	{
+		CT_INFO("Destroying Vulkan Renderer");
+		m_VulkanRenderer.reset();
+
+		CT_INFO("Destroying Vulkan Pipeline");
+		m_VulkanPipeline.reset();
+
+		CT_INFO("Destroying Vulkan Swapchain");
+		m_VulkanSwapchain.reset();
+
+		CT_INFO("Destroying window {0} ({1}, {2})", m_Data.Title, m_Data.Width, m_Data.Height);
 		glfwDestroyWindow(m_Window);
 	}
 
 	void WindowsWindow::OnUpdate()
 	{
 		glfwPollEvents();
+		m_VulkanRenderer->Render();
 	}
 
 	void WindowsWindow::SetVSync(bool enabled)
 	{
-		if (enabled)
-			glfwSwapInterval(1);
-		else
-			glfwSwapInterval(0);
-
 		m_Data.VSync = enabled;
 	}
 

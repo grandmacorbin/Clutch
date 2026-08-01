@@ -13,10 +13,26 @@ namespace Clutch {
 
 		}
 		~VulkanSwapchain() {
-
+			destroy();
 		}
 
 		void init();
+
+		void destroy();
+
+		std::vector<VkImage> getImages() const { return m_SwapchainImages; }
+
+		std::vector<VkImageView> getImageViews() const { return m_SwapchainImageViews; }
+
+		VkFormat getImageFormat() const { return m_SwapchainImageFormat; }
+
+		VkColorSpaceKHR getColorSpace() const { return m_SwapchainColorSpace; }
+
+		VkExtent2D getExtent() const { return m_SwapchainExtent; }
+
+		VkSwapchainKHR getSwapchain() const { return m_Swapchain; }
+
+		VkQueue getPresentQueue() const { return m_PresentQueue; }
 
 	private:
 		void createSurface();
@@ -31,9 +47,9 @@ namespace Clutch {
 		VulkanContext* m_VulkanContext = nullptr;
 		GLFWwindow* m_Window = nullptr;
 		VkSurfaceKHR m_Surface = nullptr;
-		uint32_t m_PresentQueueIndex = ~0u;
+		uint32_t m_PresentQueueIndex;
 		VkQueue m_PresentQueue = VK_NULL_HANDLE;
-
+		
 		VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
 		std::vector<VkImage> m_SwapchainImages;
 		std::vector<VkImageView> m_SwapchainImageViews;

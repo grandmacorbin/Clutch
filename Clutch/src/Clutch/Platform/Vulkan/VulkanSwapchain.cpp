@@ -15,6 +15,25 @@ namespace Clutch {
 		createImageViews();
 	}
 
+	void VulkanSwapchain::destroy()
+	{
+		for (auto& imageView : m_SwapchainImageViews)
+		{
+			vkDestroyImageView(m_VulkanContext->getDevice(), imageView, nullptr);
+		}
+		m_SwapchainImageViews.clear();
+		if (m_Swapchain != VK_NULL_HANDLE)
+		{
+			vkDestroySwapchainKHR(m_VulkanContext->getDevice(), m_Swapchain, nullptr);
+			m_Swapchain = VK_NULL_HANDLE;
+		}
+		if (m_Surface != VK_NULL_HANDLE)
+		{
+			vkDestroySurfaceKHR(m_VulkanContext->getInstance(), m_Surface, nullptr);
+			m_Surface = VK_NULL_HANDLE;
+		}
+	}
+
 	void VulkanSwapchain::createSurface()
 	{
 		if (glfwCreateWindowSurface(m_VulkanContext->getInstance(), m_Window, nullptr, &m_Surface) != 0)

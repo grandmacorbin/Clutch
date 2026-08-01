@@ -9,16 +9,26 @@ namespace Clutch {
 	class CLUTCH_API VulkanContext
 	{
 	public:
-		VulkanContext();
-		~VulkanContext();
+		VulkanContext()
+		{
+
+		}
+		~VulkanContext()
+		{
+			destroy();
+		}
 
 		void init();
+
+		void destroy();
+
 		void present();
 
-		const VkInstance getInstance() { return m_Instance; }
-		const VkPhysicalDevice getPhysicalDevice() { return m_PhysicalDevice; }
-		const VkDevice getDevice() { return m_Device; }
-		const uint32_t getGraphicsIndex() { return m_GraphicsIndex; }
+		VkInstance getInstance() const { return m_Instance; }
+		VkPhysicalDevice getPhysicalDevice() const { return m_PhysicalDevice; }
+		VkDevice getDevice() const { return m_Device; }
+		uint32_t getGraphicsIndex() const { return m_GraphicsIndex; }
+		VkQueue getGraphicsQueue() const { return m_GraphicsQueue; }
 		
 	private:
 		void createInstance();

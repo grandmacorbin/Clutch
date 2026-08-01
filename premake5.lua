@@ -1,5 +1,6 @@
 workspace "Clutch"
     architecture "x64"
+    startproject "Sandbox"
 
     configurations
     {
@@ -107,6 +108,7 @@ project "Sandbox"
 
     targetdir ("bin/" .. outputdir .. "/%{prj.name}")
     objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+    debugdir ("bin/" .. outputdir .. "/%{prj.name}")
 
     files
     {

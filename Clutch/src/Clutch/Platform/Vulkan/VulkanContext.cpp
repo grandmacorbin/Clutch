@@ -10,14 +10,6 @@ namespace Clutch {
 	};
 	std::vector<const char*> requiredDeviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
 
-	VulkanContext::VulkanContext()
-	{
-	}
-
-	VulkanContext::~VulkanContext()
-	{
-	}
-
 	void VulkanContext::init()
 	{
 		// Initialize Vulkan instance, physical device, logical device, swapchain, etc.
@@ -25,9 +17,19 @@ namespace Clutch {
 		pickPhysicalDevice();
 		createDevice();
 	}
-	void VulkanContext::present()
+
+	void VulkanContext::destroy()
 	{
-		// Present the rendered image to the swapchain
+		if (m_Device != VK_NULL_HANDLE)
+		{
+			vkDestroyDevice(m_Device, nullptr);
+			m_Device = VK_NULL_HANDLE;
+		}
+		if (m_Instance != VK_NULL_HANDLE)
+		{
+			vkDestroyInstance(m_Instance, nullptr);
+			m_Instance = VK_NULL_HANDLE;
+		}
 	}
 
 	static bool s_GLFWInitialized = false;
