@@ -43,6 +43,7 @@ project "Clutch"
         "%{prj.name}/src",
         "%{prj.name}/vendor/spdlog/include",
         "%{prj.name}/vendor/volk",
+        "%{prj.name}/vendor/glm",
         "%{IncludeDir.GLFW}",
         "%{IncludeDir.VulkanSDK}"
     }

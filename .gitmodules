@@ -5,3 +5,6 @@
 [submodule "Clutch/vendor/glfw"]
 	path= Clutch/vendor/glfw
 	url = https://github.com/grandmacorbin/glfw
+[submodule "Clutch/vendor/glm"]
+	path = Clutch/vendor/glm
+	url = https://github.com/g-truc/glm

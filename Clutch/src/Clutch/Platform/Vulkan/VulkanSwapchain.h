@@ -20,6 +20,8 @@ namespace Clutch {
 
 		void destroy();
 
+		void recreateSwapchain();
+
 		std::vector<VkImage> getImages() const { return m_SwapchainImages; }
 
 		std::vector<VkImageView> getImageViews() const { return m_SwapchainImageViews; }
@@ -36,7 +38,7 @@ namespace Clutch {
 
 	private:
 		void createSurface();
-		void createSwapchain();
+		void createSwapchain(VkSwapchainKHR oldSwapchain = VK_NULL_HANDLE);
 		void createImageViews();
 		bool findQueueFamilies();
 		VkSurfaceFormatKHR chooseSwapSurfaceFormat(std::vector<VkSurfaceFormatKHR> const& availableFormats);

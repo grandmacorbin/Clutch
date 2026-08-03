@@ -34,6 +34,27 @@ namespace Clutch {
 		}
 	}
 
+	void VulkanSwapchain:: recreateSwapchain()
+	{
+		vkDeviceWaitIdle(m_VulkanContext->getDevice());
+
+		for(auto& imageView : m_SwapchainImageViews)
+		{
+			vkDestroyImageView(m_VulkanContext->getDevice(), imageView, nullptr);
+		}
+		m_SwapchainImageViews.clear();
+		
+		VkSwapchainKHR oldSwapchain = m_Swapchain;
+		createSwapchain(oldSwapchain);
+
+		createImageViews();
+
+		if(oldSwapchain != VK_NULL_HANDLE)
+		{
+			vkDestroySwapchainKHR(m_VulkanContext->getDevice(), oldSwapchain, nullptr);
+		}
+	}
+
 	void VulkanSwapchain::createSurface()
 	{
 		if (glfwCreateWindowSurface(m_VulkanContext->getInstance(), m_Window, nullptr, &m_Surface) != 0)
@@ -43,7 +64,7 @@ namespace Clutch {
 		}
 	}
 
-	void VulkanSwapchain::createSwapchain()
+	void VulkanSwapchain::createSwapchain(VkSwapchainKHR oldSwapchain)
 	{
 		VkSurfaceCapabilitiesKHR surfaceCapabilites;
 		vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_VulkanContext->getPhysicalDevice(), m_Surface, &surfaceCapabilites);
@@ -81,6 +102,7 @@ namespace Clutch {
 			.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
 			.presentMode = chooseSwapPresentMode(availablePresentModes),
 			.clipped = true,
+			.oldSwapchain = oldSwapchain
 		};
 
 		VkResult result = vkCreateSwapchainKHR(m_VulkanContext->getDevice(), &swapchainCreateInfo, nullptr, &m_Swapchain);

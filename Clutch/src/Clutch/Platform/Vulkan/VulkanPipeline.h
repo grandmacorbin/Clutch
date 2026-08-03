@@ -3,6 +3,7 @@
 #include "Clutch/Core.h"
 #include "Clutch/Platform/Vulkan/VulkanContext.h"
 #include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
+#include "Clutch/Platform/Vulkan/VulkanBuffer.h"
 
 
 namespace Clutch {

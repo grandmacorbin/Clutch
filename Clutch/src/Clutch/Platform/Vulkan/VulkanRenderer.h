@@ -4,13 +4,17 @@
 #include "Clutch/Platform/Vulkan/VulkanContext.h"
 #include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
 #include "Clutch/Platform/Vulkan/VulkanPipeline.h"
+#include "Clutch/Platform/Vulkan/VulkanBuffer.h"
 
 namespace Clutch {
 
 	class CLUTCH_API VulkanRenderer
 	{
 	public:
-		VulkanRenderer(VulkanContext* context, VulkanSwapchain* swapchain, VulkanPipeline* pipeline) : m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_VulkanPipeline(pipeline)
+		static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
+
+		VulkanRenderer(VulkanContext* context, VulkanSwapchain* swapchain, VulkanPipeline* pipeline, VulkanBuffer* buffer) 
+			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_VulkanPipeline(pipeline), m_VulkanBuffer(buffer)
 		{
 		}
 
@@ -25,9 +29,11 @@ namespace Clutch {
 
 		void Render();
 
+		VkCommandPool GetCommandPool() const { return m_CommandPool; }
+
 	private:
 		bool CreateCommandPool();
-		bool CreateCommandBuffer();
+		bool CreateCommandBuffers();
 		void recordCommandBuffer(uint32_t imageIndex);
 		void transitionImageLayout(uint32_t imageIndex,
 			VkImageLayout oldLayout,
@@ -38,15 +44,18 @@ namespace Clutch {
 			VkPipelineStageFlags2 dstStageMask
 		);
 		bool createSyncObjects();
+		bool recreateSyncObjects();
 
 		VulkanContext* m_VulkanContext;
 		VulkanSwapchain* m_VulkanSwapchain;
 		VulkanPipeline* m_VulkanPipeline;
+		VulkanBuffer* m_VulkanBuffer;
 		VkCommandPool m_CommandPool;
-		VkCommandBuffer m_CommandBuffer;
-		VkSemaphore m_PresentCompleteSemaphore;
-		VkSemaphore m_RenderFinishedSemaphore;
-		VkFence m_DrawFence;
+		std::vector<VkCommandBuffer> m_CommandBuffers;
+		std::vector<VkSemaphore> m_PresentCompleteSemaphores;
+		std::vector<VkSemaphore> m_RenderFinishedSemaphores;
+		std::vector<VkFence> m_InFlightFences;
+		uint32_t m_CurrentFrame = 0;
 	};
 
 }

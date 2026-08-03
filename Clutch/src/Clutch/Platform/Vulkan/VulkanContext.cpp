@@ -8,7 +8,10 @@ namespace Clutch {
 	const std::vector<char const*> validationLayers = {
 		"VK_LAYER_KHRONOS_validation"
 	};
-	std::vector<const char*> requiredDeviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+	std::vector<const char*> requiredDeviceExtensions = { 
+		VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+		VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME
+	};
 
 	void VulkanContext::init()
 	{
@@ -193,6 +196,7 @@ namespace Clutch {
 		VkPhysicalDeviceVulkan13Features vulkan13Features = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
 			.pNext = &extendedDynamicStateFeatures,
+			.synchronization2 = VK_TRUE,
 			.dynamicRendering = VK_TRUE,
 		};
 

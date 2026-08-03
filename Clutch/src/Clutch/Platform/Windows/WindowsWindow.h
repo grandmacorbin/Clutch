@@ -7,6 +7,7 @@
 #include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
 #include "Clutch/Platform/Vulkan/VulkanPipeline.h"
 #include "Clutch/Platform/Vulkan/VulkanRenderer.h"
+#include "Clutch/Platform/Vulkan/VulkanBuffer.h"
 
 namespace Clutch {
 
@@ -33,6 +34,7 @@ namespace Clutch {
 		std::unique_ptr<VulkanSwapchain> m_VulkanSwapchain = nullptr;
 		std::unique_ptr<VulkanPipeline> m_VulkanPipeline;
 		std::unique_ptr<VulkanRenderer> m_VulkanRenderer;
+		std::unique_ptr<VulkanBuffer> m_VulkanBuffer;
 
 		struct WindowData
 		{

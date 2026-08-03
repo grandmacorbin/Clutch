@@ -16,7 +16,7 @@ namespace Clutch {
 			CT_ERROR("Failed to create Command Pool");
 			return;
 		}
-		if (!CreateCommandBuffer())
+		if (!CreateCommandBuffers())
 		{
 			CT_ERROR("Failed to create Command Buffer");
 			return;
@@ -27,9 +27,16 @@ namespace Clutch {
 	{
 		vkDeviceWaitIdle(m_VulkanContext->getDevice());
 
-		vkDestroySemaphore(m_VulkanContext->getDevice(), m_PresentCompleteSemaphore, nullptr);
-		vkDestroySemaphore(m_VulkanContext->getDevice(), m_RenderFinishedSemaphore, nullptr);
-		vkDestroyFence(m_VulkanContext->getDevice(), m_DrawFence, nullptr);
+		for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			vkDestroySemaphore(m_VulkanContext->getDevice(), m_PresentCompleteSemaphores[i], nullptr);
+			vkDestroyFence(m_VulkanContext->getDevice(), m_InFlightFences[i], nullptr);
+		}
+
+		for(size_t i = 0; i < m_RenderFinishedSemaphores.size(); i++)
+		{
+			vkDestroySemaphore(m_VulkanContext->getDevice(), m_RenderFinishedSemaphores[i], nullptr);
+		}
 
 		vkDestroyCommandPool(m_VulkanContext->getDevice(), m_CommandPool, nullptr);
 		m_CommandPool = VK_NULL_HANDLE;
@@ -37,21 +44,32 @@ namespace Clutch {
 
 	void VulkanRenderer::Render()
 	{
-		auto fenceResult = vkWaitForFences(m_VulkanContext->getDevice(), 1, &m_DrawFence, VK_TRUE, UINT64_MAX);
+		auto fenceResult = vkWaitForFences(m_VulkanContext->getDevice(), 1, &m_InFlightFences[m_CurrentFrame], VK_TRUE, UINT64_MAX);
 		if(fenceResult != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to wait for fence");
 			return;
 		}
-		vkResetFences(m_VulkanContext->getDevice(), 1, &m_DrawFence);
 
 		uint32_t imageIndex;
-		VkResult result = vkAcquireNextImageKHR(m_VulkanContext->getDevice(), m_VulkanSwapchain->getSwapchain(), UINT64_MAX, m_PresentCompleteSemaphore, VK_NULL_HANDLE, &imageIndex);
-		if(result != VK_SUCCESS)
+		VkResult result = vkAcquireNextImageKHR(m_VulkanContext->getDevice(), m_VulkanSwapchain->getSwapchain(), UINT64_MAX, m_PresentCompleteSemaphores[m_CurrentFrame], VK_NULL_HANDLE, &imageIndex);
+		if(result == VK_ERROR_OUT_OF_DATE_KHR)
+		{
+			m_VulkanSwapchain->recreateSwapchain();
+			if (!recreateSyncObjects())
+			{
+				CT_ERROR("Failed to recreate sync objects");
+				return;
+			}
+			return;
+		}
+		else if(result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
 		{
 			CT_ERROR("Failed to acquire next image");
 			return;
 		}
+
+		vkResetFences(m_VulkanContext->getDevice(), 1, &m_InFlightFences[m_CurrentFrame]);
 
 		recordCommandBuffer(imageIndex);
 
@@ -59,15 +77,15 @@ namespace Clutch {
 		const VkSubmitInfo submitInfo{
 			.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
 			.waitSemaphoreCount = 1,
-			.pWaitSemaphores = &m_PresentCompleteSemaphore,
+			.pWaitSemaphores = &m_PresentCompleteSemaphores[m_CurrentFrame],
 			.pWaitDstStageMask = &waitDestinationStageMask,
 			.commandBufferCount = 1,
-			.pCommandBuffers = &m_CommandBuffer,
+			.pCommandBuffers = &m_CommandBuffers[m_CurrentFrame],
 			.signalSemaphoreCount = 1,
-			.pSignalSemaphores = &m_RenderFinishedSemaphore
+			.pSignalSemaphores = &m_RenderFinishedSemaphores[imageIndex]
 		};
 
-		if (vkQueueSubmit(m_VulkanContext->getGraphicsQueue(), 1, &submitInfo, m_DrawFence) != VK_SUCCESS)
+		if (vkQueueSubmit(m_VulkanContext->getGraphicsQueue(), 1, &submitInfo, m_InFlightFences[m_CurrentFrame]) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to submit draw command buffer");
 			return;
@@ -77,17 +95,30 @@ namespace Clutch {
 		const VkPresentInfoKHR presentInfo{
 			.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
 			.waitSemaphoreCount = 1,
-			.pWaitSemaphores = &m_RenderFinishedSemaphore,
+			.pWaitSemaphores = &m_RenderFinishedSemaphores[imageIndex],
 			.swapchainCount = 1,
 			.pSwapchains = &swapchain,
 			.pImageIndices = &imageIndex
 		};
 
-		if (vkQueuePresentKHR(m_VulkanSwapchain->getPresentQueue(), &presentInfo) != VK_SUCCESS)
+		result = vkQueuePresentKHR(m_VulkanSwapchain->getPresentQueue(), &presentInfo);
+
+		if(result == VK_SUBOPTIMAL_KHR || result == VK_ERROR_OUT_OF_DATE_KHR)
+		{
+			m_VulkanSwapchain->recreateSwapchain();
+			if (!recreateSyncObjects())
+			{
+				CT_ERROR("Failed to recreate sync objects");
+				return;
+			}
+		}
+		else if (result != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to present swapchain image");
 			return;
 		}
+
+		m_CurrentFrame = (m_CurrentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
 	}
 
 	bool VulkanRenderer::CreateCommandPool()
@@ -106,18 +137,20 @@ namespace Clutch {
 		return true;
 	}
 
-	bool VulkanRenderer::CreateCommandBuffer()
+	bool VulkanRenderer::CreateCommandBuffers()
 	{
+		m_CommandBuffers.resize(MAX_FRAMES_IN_FLIGHT);
+
 		VkCommandBufferAllocateInfo allocInfo{
 			.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
 			.commandPool = m_CommandPool,
 			.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
-			.commandBufferCount = 1
+			.commandBufferCount = MAX_FRAMES_IN_FLIGHT
 		};
 
-		if (vkAllocateCommandBuffers(m_VulkanContext->getDevice(), &allocInfo, &m_CommandBuffer) != VK_SUCCESS)
+		if (vkAllocateCommandBuffers(m_VulkanContext->getDevice(), &allocInfo, m_CommandBuffers.data()) != VK_SUCCESS)
 		{
-			CT_ERROR("Failed to allocate Command Buffer");
+			CT_ERROR("Failed to allocate Command Buffers");
 			return false;
 		}
 		return true;
@@ -130,7 +163,7 @@ namespace Clutch {
 			.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
 		};
 
-		if(vkBeginCommandBuffer(m_CommandBuffer, &beginInfo) != VK_SUCCESS)
+		if(vkBeginCommandBuffer(m_CommandBuffers[m_CurrentFrame], &beginInfo) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to begin recording command buffer");
 			return;
@@ -162,8 +195,15 @@ namespace Clutch {
 			.pColorAttachments = &attachmentInfo
 		};
 
-		vkCmdBeginRendering(m_CommandBuffer, &renderingInfo);
-		vkCmdBindPipeline(m_CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
+		vkCmdBeginRendering(m_CommandBuffers[m_CurrentFrame], &renderingInfo);
+		vkCmdBindPipeline(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
+
+		VkBuffer vertexBuffers[] = { m_VulkanBuffer->getVertexBuffer() };
+		VkDeviceSize vertexOffsets[] = { 0 };
+		vkCmdBindVertexBuffers(m_CommandBuffers[m_CurrentFrame], 0, 1, vertexBuffers, vertexOffsets);
+
+		VkBuffer indexBuffer = { m_VulkanBuffer->getIndexBuffer() };
+		vkCmdBindIndexBuffer(m_CommandBuffers[m_CurrentFrame], indexBuffer, 0, VK_INDEX_TYPE_UINT16);
 
 		VkViewport viewport{
 			.x = 0.0f,
@@ -173,17 +213,17 @@ namespace Clutch {
 			.minDepth = 0.0f,
 			.maxDepth = 1.0f
 		};
-		vkCmdSetViewport(m_CommandBuffer, 0, 1, &viewport);
+		vkCmdSetViewport(m_CommandBuffers[m_CurrentFrame], 0, 1, &viewport);
 
 		VkRect2D scissor{
 			.offset = {0, 0},
 			.extent = m_VulkanSwapchain->getExtent()
 		};
-		vkCmdSetScissor(m_CommandBuffer, 0, 1, &scissor);
+		vkCmdSetScissor(m_CommandBuffers[m_CurrentFrame], 0, 1, &scissor);
 
-		vkCmdDraw(m_CommandBuffer, 3, 1, 0, 0);
+		vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], m_VulkanBuffer->getIndices().size(), 1, 0, 0, 0);
 
-		vkCmdEndRendering(m_CommandBuffer);
+		vkCmdEndRendering(m_CommandBuffers[m_CurrentFrame]);
 
 		transitionImageLayout(imageIndex,
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -193,7 +233,7 @@ namespace Clutch {
 			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
 			VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT);
 
-		if(vkEndCommandBuffer(m_CommandBuffer) != VK_SUCCESS)
+		if(vkEndCommandBuffer(m_CommandBuffers[m_CurrentFrame]) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to record command buffer");
 			return;
@@ -230,34 +270,72 @@ namespace Clutch {
 			.pImageMemoryBarriers = &barrier
 		};
 
-		vkCmdPipelineBarrier2(m_CommandBuffer, &dependencyInfo);
+		vkCmdPipelineBarrier2(m_CommandBuffers[m_CurrentFrame], &dependencyInfo);
 	}
 
 	bool VulkanRenderer::createSyncObjects()
 	{
 		VkSemaphoreCreateInfo semaphoreCreateInfo{
 		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
-		if (vkCreateSemaphore(m_VulkanContext->getDevice(), &semaphoreCreateInfo, nullptr, &m_PresentCompleteSemaphore) != VK_SUCCESS)
-		{
-			CT_ERROR("Failed to create Present Complete Semaphore");
-			return false;
-		}
 
-		if (vkCreateSemaphore(m_VulkanContext->getDevice(), &semaphoreCreateInfo, nullptr, &m_RenderFinishedSemaphore) != VK_SUCCESS)
+		for (size_t i = 0; i < m_VulkanSwapchain->getImages().size(); i++)
 		{
-			CT_ERROR("Failed to create Render Finished Semaphore");
-			return false;
+			VkSemaphore renderFinishedSemaphore;
+			if (vkCreateSemaphore(m_VulkanContext->getDevice(), &semaphoreCreateInfo, nullptr, &renderFinishedSemaphore) != VK_SUCCESS)
+			{
+				CT_ERROR("Failed to create Render Finished Semaphore");
+				return false;
+			}
+
+			m_RenderFinishedSemaphores.push_back(renderFinishedSemaphore);
 		}
 
 		VkFenceCreateInfo fenceCreateInfo{
 			.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
 			.flags = VK_FENCE_CREATE_SIGNALED_BIT
 		};
-		if(vkCreateFence(m_VulkanContext->getDevice(), &fenceCreateInfo, nullptr, &m_DrawFence) != VK_SUCCESS)
+
+		for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 		{
-			CT_ERROR("Failed to create Draw Fence");
-			return false;
+			VkSemaphore presentCompleteSemaphore;
+			if (vkCreateSemaphore(m_VulkanContext->getDevice(), &semaphoreCreateInfo, nullptr, &presentCompleteSemaphore) != VK_SUCCESS)
+			{
+				CT_ERROR("Failed to create Render Finished Semaphore");
+				return false;
+			}
+
+			m_PresentCompleteSemaphores.push_back(presentCompleteSemaphore);
+
+			VkFence drawFence;
+			if(vkCreateFence(m_VulkanContext->getDevice(), &fenceCreateInfo, nullptr, &drawFence) != VK_SUCCESS)
+			{
+				CT_ERROR("Failed to create Draw Fence");
+				return false;
+			}
+
+			m_InFlightFences.push_back(drawFence);
 		}
+
 		return true;
 	}
+
+	bool VulkanRenderer::recreateSyncObjects()
+	{
+		for (size_t i = 0; i < m_RenderFinishedSemaphores.size(); i++)
+		{
+			vkDestroySemaphore(m_VulkanContext->getDevice(), m_RenderFinishedSemaphores[i], nullptr);
+		}
+		m_RenderFinishedSemaphores.clear();
+
+		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			vkDestroySemaphore(m_VulkanContext->getDevice(), m_PresentCompleteSemaphores[i], nullptr);
+			vkDestroyFence(m_VulkanContext->getDevice(), m_InFlightFences[i], nullptr);
+		}
+		m_PresentCompleteSemaphores.clear();
+		m_InFlightFences.clear();
+
+		return createSyncObjects();
+	}
+
 }
