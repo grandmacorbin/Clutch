@@ -1,10 +1,12 @@
 [submodule "Clutch/vendor/spdlog"]
 	path = Clutch/vendor/spdlog
 	url = https://github.com/gabime/spdlog
-
 [submodule "Clutch/vendor/glfw"]
 	path= Clutch/vendor/glfw
 	url = https://github.com/grandmacorbin/glfw
 [submodule "Clutch/vendor/glm"]
 	path = Clutch/vendor/glm
 	url = https://github.com/g-truc/glm
+[submodule "Clutch/vendor/Clutch/vendor/imgui"]
+	path = Clutch/vendor/Clutch/vendor/imgui
+	url = https://github.com/ocornut/imgui

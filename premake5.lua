@@ -2,6 +2,8 @@ workspace "Clutch"
     architecture "x64"
     startproject "Sandbox"
 
+    disablewarnings { "4251" }
+
     configurations
     {
         "Debug",
@@ -44,6 +46,7 @@ project "Clutch"
         "%{prj.name}/vendor/spdlog/include",
         "%{prj.name}/vendor/volk",
         "%{prj.name}/vendor/glm",
+        "%{prj.name}/vendor/imgui"
         "%{IncludeDir.GLFW}",
         "%{IncludeDir.VulkanSDK}"
     }
@@ -55,7 +58,7 @@ project "Clutch"
 
     filter "system:windows"
         cppdialect "C++20"
-        staticruntime "On"
+        staticruntime "Off"
         systemversion "latest"
         buildoptions "/utf-8"
 
@@ -130,7 +133,7 @@ project "Sandbox"
 
     filter "system:windows"
         cppdialect "C++20"
-        staticruntime "On"
+        staticruntime "Off"
         systemversion "latest"
         buildoptions "/utf-8"
 
