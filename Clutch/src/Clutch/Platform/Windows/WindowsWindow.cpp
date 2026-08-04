@@ -45,7 +45,10 @@ namespace Clutch {
 		m_VulkanBuffer = std::make_unique<VulkanBuffer>(m_VulkanContext);
 		m_VulkanBuffer->Init();
 
-		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get());
+		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get());
+		m_VulkanUniformBuffer->init();
+
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get(), m_VulkanUniformBuffer.get());
 		m_VulkanRenderer->Init();
 
 
@@ -140,6 +143,9 @@ namespace Clutch {
 	{
 		CT_INFO("Destroying Vulkan Renderer");
 		m_VulkanRenderer.reset();
+
+		CT_INFO("Destorying Vulkan Uniform Buffer");
+		m_VulkanUniformBuffer.reset();
 
 		CT_INFO("Destroying Vulkan Buffer");
 		m_VulkanBuffer.reset();

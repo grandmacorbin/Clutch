@@ -163,6 +163,8 @@ namespace Clutch {
 			.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
 		};
 
+		m_VulkanUniformBuffer->updateUniformBuffers(m_CurrentFrame);
+
 		if(vkBeginCommandBuffer(m_CommandBuffers[m_CurrentFrame], &beginInfo) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to begin recording command buffer");
@@ -177,14 +179,33 @@ namespace Clutch {
 			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
 			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT);
 
+		VkImage depthImage = m_VulkanSwapchain->getDepthImage();
+		VulkanMemoryUtils::transitionImageLayout(m_CommandBuffers[m_CurrentFrame], depthImage,
+			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT,
+			VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+			VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT);
+
 		VkClearValue clearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+		VkClearValue clearDepth = { 1.0f, 0 };
+
+		VkImageView depthImageView = m_VulkanSwapchain->getDepthImageView();
+		VkRenderingAttachmentInfo depthAttachmentInfo{
+			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+			.imageView = depthImageView,
+			.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+			.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.clearValue = clearDepth
+		};
+
 		VkRenderingAttachmentInfo attachmentInfo{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
 			.imageView = m_VulkanSwapchain->getImageViews()[imageIndex],
 			.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-			.clearValue = clearColor
+			.clearValue = clearColor,
 		};
 
 		VkRenderingInfo renderingInfo{
@@ -192,10 +213,13 @@ namespace Clutch {
 			.renderArea = { .offset = {0, 0}, .extent = m_VulkanSwapchain->getExtent() },
 			.layerCount = 1,
 			.colorAttachmentCount = 1,
-			.pColorAttachments = &attachmentInfo
+			.pColorAttachments = &attachmentInfo,
+			.pDepthAttachment = &depthAttachmentInfo
 		};
 
 		vkCmdBeginRendering(m_CommandBuffers[m_CurrentFrame], &renderingInfo);
+
+
 		vkCmdBindPipeline(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
 
 		VkBuffer vertexBuffers[] = { m_VulkanBuffer->getVertexBuffer() };
@@ -221,7 +245,12 @@ namespace Clutch {
 		};
 		vkCmdSetScissor(m_CommandBuffers[m_CurrentFrame], 0, 1, &scissor);
 
-		vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], m_VulkanBuffer->getIndices().size(), 1, 0, 0, 0);
+		VkDescriptorSet descriptorSet = m_VulkanUniformBuffer->getDescriptorSets()[m_CurrentFrame];
+		vkCmdBindDescriptorSets(m_CommandBuffers[m_CurrentFrame],
+			VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->getPipelineLayout(),
+			0, 1, &descriptorSet, 0, nullptr);
+
+		vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], m_VulkanBuffer->getIndexCount(), 1, 0, 0, 0);
 
 		vkCmdEndRendering(m_CommandBuffers[m_CurrentFrame]);
 
@@ -248,29 +277,9 @@ namespace Clutch {
 		VkPipelineStageFlags2 srcStageMask,
 		VkPipelineStageFlags2 dstStageMask)
 	{
-
-		VkImageMemoryBarrier2 barrier{
-			.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-			.srcStageMask = srcStageMask,
-			.srcAccessMask = srcAccessMask,
-			.dstStageMask = dstStageMask,
-			.dstAccessMask = dstAccessMask,
-			.oldLayout = oldLayout,
-			.newLayout = newLayout,
-			.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-			.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-			.image = m_VulkanSwapchain->getImages()[imageIndex],
-			.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 }
-		};
-
-		VkDependencyInfo dependencyInfo{
-			.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
-			.dependencyFlags = 0,
-			.imageMemoryBarrierCount = 1,
-			.pImageMemoryBarriers = &barrier
-		};
-
-		vkCmdPipelineBarrier2(m_CommandBuffers[m_CurrentFrame], &dependencyInfo);
+		VulkanMemoryUtils::transitionImageLayout(m_CommandBuffers[m_CurrentFrame],
+			m_VulkanSwapchain->getImages()[imageIndex], oldLayout, newLayout,
+			VK_IMAGE_ASPECT_COLOR_BIT, srcAccessMask, dstAccessMask, srcStageMask, dstStageMask);
 	}
 
 	bool VulkanRenderer::createSyncObjects()

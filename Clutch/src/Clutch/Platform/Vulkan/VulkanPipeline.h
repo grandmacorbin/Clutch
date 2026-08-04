@@ -11,7 +11,8 @@ namespace Clutch {
 	class CLUTCH_API VulkanPipeline
 	{
 	public:
-		VulkanPipeline(VulkanContext* context, VulkanSwapchain* swapchain) : m_VulkanContext(context), m_VulkanSwapchain(swapchain)
+		VulkanPipeline(VulkanContext* context, VulkanSwapchain* swapchain) 
+			: m_VulkanContext(context), m_VulkanSwapchain(swapchain)
 		{
 
 		}
@@ -24,15 +25,21 @@ namespace Clutch {
 
 		void destroy();
 
+		VkDescriptorSetLayout getDescriptorSetLayout() const { return m_DescriptorSetLayout; }
+
+		VkPipelineLayout getPipelineLayout() const { return m_GraphicsPipelineLayout; }
+
 		VkPipeline GetPipeline() const { return m_GraphicsPipeline; }
 
 
 	private:
-		bool CreatePipelineLayout();
-		bool CreatePipeline();
+		bool createDescriptorLayout();
+		bool createPipelineLayout();
+		bool createPipeline();
 		VkShaderModule CreateShaderModule(const std::vector<char>& code) const;
 		static std::vector<char> readFile(const std::string& filename);
 
+		VkDescriptorSetLayout m_DescriptorSetLayout;
 		VkPipelineLayout m_GraphicsPipelineLayout;
 		VkPipeline m_GraphicsPipeline;
 		VulkanContext* m_VulkanContext;

@@ -7,13 +7,19 @@ namespace Clutch {
 
 	void VulkanPipeline::Init()
 	{
-		if (!CreatePipelineLayout())
+		if (!createDescriptorLayout())
+		{
+			CT_ERROR("Failed to create Descriptor Set Layout");
+			return;
+		}
+		
+		if (!createPipelineLayout())
 		{
 			CT_ERROR("Failed to create Pipeline Layout");
 			return;
 		}
 
-		if (!CreatePipeline())
+		if (!createPipeline())
 		{
 			CT_ERROR("Failed to create Pipeline");
 			return;
@@ -22,6 +28,12 @@ namespace Clutch {
 
 	void VulkanPipeline::destroy()
 	{
+		if (m_DescriptorSetLayout != VK_NULL_HANDLE)
+		{
+			vkDestroyDescriptorSetLayout(m_VulkanContext->getDevice(), m_DescriptorSetLayout, nullptr);
+			m_DescriptorSetLayout = VK_NULL_HANDLE;
+		}
+
 		if (m_GraphicsPipeline != VK_NULL_HANDLE)
 		{
 			vkDestroyPipeline(m_VulkanContext->getDevice(), m_GraphicsPipeline, nullptr);
@@ -34,11 +46,37 @@ namespace Clutch {
 		}
 	}
 
-	bool VulkanPipeline::CreatePipelineLayout()
+	bool VulkanPipeline::createDescriptorLayout()
+	{
+		VkDescriptorSetLayoutBinding uboLayoutBinding{
+			.binding = 0,
+			.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+			.descriptorCount = 1,
+			.stageFlags = VK_SHADER_STAGE_VERTEX_BIT
+		};
+
+		VkDescriptorSetLayoutCreateInfo layoutInfo{
+			.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+			.bindingCount = 1,
+			.pBindings = &uboLayoutBinding,
+		};
+
+		if (vkCreateDescriptorSetLayout(m_VulkanContext->getDevice(), &layoutInfo, nullptr, &m_DescriptorSetLayout) != VK_SUCCESS)
+		{
+			CT_ERROR("Failed to create Descriptor Set Layout");
+			return false;
+		}
+
+		return true;
+	}
+
+	bool VulkanPipeline::createPipelineLayout()
 	{
 		VkPipelineLayoutCreateInfo pipelineLayoutInfo{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-			.setLayoutCount = 0, .pushConstantRangeCount = 0
+			.setLayoutCount = 1,
+			.pSetLayouts = &m_DescriptorSetLayout,
+			.pushConstantRangeCount = 0
 		};
 
 		if (vkCreatePipelineLayout(m_VulkanContext->getDevice(), &pipelineLayoutInfo, nullptr, &m_GraphicsPipelineLayout) != VK_SUCCESS)
@@ -50,7 +88,7 @@ namespace Clutch {
 		return true;
 	}
 
-	bool VulkanPipeline::CreatePipeline()
+	bool VulkanPipeline::createPipeline()
 	{
 		VkShaderModule shaderModule = CreateShaderModule(readFile("../Clutch/shaders/Shader.spv"));
 		if (shaderModule == nullptr) {
@@ -84,8 +122,17 @@ namespace Clutch {
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
 			.vertexBindingDescriptionCount = 1,
 			.pVertexBindingDescriptions = &bindingDescription,
-			.vertexAttributeDescriptionCount = attributeDescriptions.size(),
+			.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size()),
 			.pVertexAttributeDescriptions = attributeDescriptions.data()
+		};
+
+		VkPipelineDepthStencilStateCreateInfo depthStencil{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+			.depthTestEnable = VK_TRUE,
+			.depthWriteEnable = VK_TRUE,
+			.depthCompareOp = VK_COMPARE_OP_LESS,
+			.depthBoundsTestEnable = VK_FALSE,
+			.stencilTestEnable = VK_FALSE,
 		};
 
 		VkPipelineInputAssemblyStateCreateInfo inputAssembly{ .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO, .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST };
@@ -96,12 +143,13 @@ namespace Clutch {
 
 		VkPipelineViewportStateCreateInfo viewportState{ .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO, .viewportCount = 1, .scissorCount = 1 };
 
-		VkPipelineRasterizationStateCreateInfo rasterizer{ .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+		VkPipelineRasterizationStateCreateInfo rasterizer{ 
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
 			.depthClampEnable = VK_FALSE,
 			.rasterizerDiscardEnable = VK_FALSE,
 			.polygonMode = VK_POLYGON_MODE_FILL,
 			.cullMode = VK_CULL_MODE_BACK_BIT,
-			.frontFace = VK_FRONT_FACE_CLOCKWISE,
+			.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
 			.depthBiasEnable = VK_FALSE,
 			.lineWidth = 1.0f
 		};
@@ -127,11 +175,13 @@ namespace Clutch {
 			.pAttachments = &colorBlendAttachment
 		};
 
+		VkFormat depthFormat = m_VulkanSwapchain->getDepthFormat();
 		VkFormat colorFormat = m_VulkanSwapchain->getImageFormat();
 		VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
 			.colorAttachmentCount = 1,
 			.pColorAttachmentFormats = &colorFormat,
+			.depthAttachmentFormat = depthFormat
 		};
 
 		VkGraphicsPipelineCreateInfo pipelineCreateInfo{
@@ -144,6 +194,7 @@ namespace Clutch {
 			.pViewportState = &viewportState,
 			.pRasterizationState = &rasterizer,
 			.pMultisampleState = &multiSampling,
+			.pDepthStencilState = &depthStencil,
 			.pColorBlendState = &colorBlending,
 			.pDynamicState = &dynamicState,
 			.layout = m_GraphicsPipelineLayout,

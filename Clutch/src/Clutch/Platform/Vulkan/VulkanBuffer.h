@@ -3,6 +3,7 @@
 #include "volk.h"
 #include "glm/glm.hpp"
 #include "Clutch/Platform/Vulkan/VulkanContext.h"
+#include "Clutch/Platform/Vulkan/VulkanMemoryUtils.h"
 
 namespace Clutch {
 
@@ -11,7 +12,7 @@ namespace Clutch {
 	public:
 		struct Vertex
 		{
-			glm::vec2 position;
+			glm::vec3 position;
 			glm::vec3 color;
 
 			static VkVertexInputBindingDescription getBindingDescrption()
@@ -21,18 +22,24 @@ namespace Clutch {
 
 			static std::array<VkVertexInputAttributeDescription, 2> getAttributeDescriptions()
 			{
-				return {{{.location = 0, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(Vertex, position) },
+				return {{{.location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(Vertex, position) },
 						{.location = 1, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(Vertex, color)}} };
 			}
 		};
 		const std::vector<Vertex> vertices = {
-			{{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-			{{0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
-			{{0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
-			{{-0.5f, 0.5f}, {1.0f, 1.0f, 1.0f}}
+			{{-0.5f, -0.5f, 0.0f}, {1.0f, 0.0f, 0.0f}},
+			{{0.5f, -0.5f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+			{{0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, 1.0f}},
+			{{-0.5f, 0.5f, 0.0f}, {1.0f, 1.0f, 1.0f}},
+
+			{{-0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+			{{0.5f, -0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
+			{{0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, 1.0f}},
+			{{-0.5f, 0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}}
 		};
 		const std::vector<uint16_t> indices = {
-			0, 1, 2, 2, 3, 0
+			0, 1, 2, 2, 3, 0,
+			4, 5, 6, 6, 7, 4
 		};
 
 		VulkanBuffer(VulkanContext* context) : m_VulkanContext(context)
@@ -54,19 +61,18 @@ namespace Clutch {
 
 		const std::vector<Vertex> getVertices() const { return vertices; }
 
+		const uint32_t getVertexCount() const { return static_cast<uint32_t>(vertices.size()); }
+
 		const std::vector<uint16_t> getIndices() const{ return indices; }
+
+		const uint32_t getIndexCount() const { return static_cast<uint32_t>(indices.size()); }
 
 	private:
 		bool createVertexBuffer();
 		bool createIndexBuffer();
-		uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties);
-		std::pair<VkBuffer, VkDeviceMemory> createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
-		bool copyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
 		bool createCommandPool();
 
-
 		VulkanContext* m_VulkanContext;
-
 		VkBuffer m_VertexBuffer;
 		VkDeviceMemory m_VertexBufferMemory;
 		VkBuffer m_IndexBuffer;

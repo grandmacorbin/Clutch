@@ -16,6 +16,7 @@
 #include <type_traits>
 #include <ranges>
 #include <limits>
+#include <chrono>
 
 #include "Clutch/Log.h"
 
