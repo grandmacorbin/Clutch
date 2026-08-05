@@ -36,6 +36,8 @@ namespace Clutch {
 
 		VkSwapchainKHR getSwapchain() const { return m_Swapchain; }
 
+		uint32_t getMinImageCount() const { return m_MinImageCount; }
+
 		VkQueue getPresentQueue() const { return m_PresentQueue; }
 
 		VkImage getDepthImage() const { return m_DepthImage; }

@@ -5,6 +5,7 @@
 #include "GLFW/glfw3.h"
 #include "Clutch/Platform/Vulkan/VulkanContext.h"
 #include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
+#include "Clutch/Platform/Vulkan/VulkanImGui.h"
 #include "Clutch/Platform/Vulkan/VulkanPipeline.h"
 #include "Clutch/Platform/Vulkan/VulkanRenderer.h"
 #include "Clutch/Platform/Vulkan/VulkanBuffer.h"
@@ -33,6 +34,7 @@ namespace Clutch {
 		GLFWwindow* m_Window;
 		VulkanContext* m_VulkanContext;
 		std::unique_ptr<VulkanSwapchain> m_VulkanSwapchain = nullptr;
+		std::unique_ptr<VulkanImGui> m_VulkanImGui;
 		std::unique_ptr<VulkanPipeline> m_VulkanPipeline;
 		std::unique_ptr<VulkanBuffer> m_VulkanBuffer;
 		std::unique_ptr <VulkanUniformBuffer> m_VulkanUniformBuffer;

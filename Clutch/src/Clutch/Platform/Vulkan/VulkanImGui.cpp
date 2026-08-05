@@ -1,0 +1,89 @@
+#include "ctpch.h"
+#include "VulkanImGui.h"
+
+namespace Clutch {
+
+	void VulkanImGui::init()
+	{
+		ImGui::CreateContext();
+		ImGui_ImplGlfw_InitForVulkan(m_Window, true);
+
+		VkFormat colorFormat = m_VulkanSwapchain->getImageFormat();
+		VkFormat depthFormat = m_VulkanSwapchain->getDepthFormat();
+
+		VkPipelineRenderingCreateInfo renderingInfo{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+			.colorAttachmentCount = 1,
+			.pColorAttachmentFormats = &colorFormat,
+			.depthAttachmentFormat = depthFormat,
+		};
+
+		uint32_t imageCount = static_cast<uint32_t>(m_VulkanSwapchain->getImages().size());
+		ImGui_ImplVulkan_InitInfo initInfo{
+			.ApiVersion = m_VulkanContext->getApiVersion(),
+			.Instance = m_VulkanContext->getInstance(),
+			.PhysicalDevice = m_VulkanContext->getPhysicalDevice(),
+			.Device = m_VulkanContext->getDevice(),
+			.QueueFamily = m_VulkanContext->getGraphicsIndex(),
+			.Queue = m_VulkanContext->getGraphicsQueue(),
+			.MinImageCount = m_VulkanSwapchain->getMinImageCount(),
+			.ImageCount = imageCount,
+			.MSAASamples = VK_SAMPLE_COUNT_1_BIT,
+			.DescriptorPoolSize = 64,
+			.UseDynamicRendering = true,
+			.PipelineRenderingCreateInfo = renderingInfo,
+			.CheckVkResultFn = checkVkResult
+		};
+
+		if (!ImGui_ImplVulkan_Init(&initInfo))
+		{
+			CT_ERROR("Failed to init ImGui");
+			return;
+		}
+	}
+
+	void VulkanImGui::destroy()
+	{
+		vkDeviceWaitIdle(m_VulkanContext->getDevice());
+		ImGui_ImplVulkan_Shutdown();
+		ImGui_ImplGlfw_Shutdown();
+		ImGui::DestroyContext();
+	}
+
+	void VulkanImGui::newFrame()
+	{
+		ImGui_ImplVulkan_NewFrame();
+		ImGui_ImplGlfw_NewFrame();
+		ImGui::NewFrame();
+
+		ImGuiIO& io = ImGui::GetIO();
+		constexpr float panelWidth = 250.0f;
+
+		ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(panelWidth, io.DisplaySize.y), ImGuiCond_Always);
+
+		ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
+
+		ImGui::Begin("Debug", nullptr, flags);
+		ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+		ImGui::End();
+
+		ImGui::Render();
+	}
+
+	void VulkanImGui::render(VkCommandBuffer commandBuffer)
+	{
+		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), commandBuffer);
+	}
+
+	void VulkanImGui::checkVkResult(VkResult err)
+	{
+		if (err != VK_SUCCESS)
+		{
+			CT_ERROR("ImGui Vulkan Error: VkResult = {0}", static_cast<int>(err));
+		}
+	}
+
+
+
+}

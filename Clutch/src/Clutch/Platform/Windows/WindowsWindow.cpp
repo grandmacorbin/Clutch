@@ -48,9 +48,6 @@ namespace Clutch {
 		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get());
 		m_VulkanUniformBuffer->init();
 
-		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get(), m_VulkanUniformBuffer.get());
-		m_VulkanRenderer->Init();
-
 
 		glfwSetWindowUserPointer(m_Window, &m_Data);
 		SetVSync(true);
@@ -137,6 +134,12 @@ namespace Clutch {
 				MouseMovedEvent event((float)xPos, (float)yPos);
 				data.EventCallback(event);
 			});
+
+		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window);
+		m_VulkanImGui->init();
+
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get(), m_VulkanUniformBuffer.get());
+		m_VulkanRenderer->Init();
 	}
 
 	void WindowsWindow::Shutdown()
@@ -144,7 +147,7 @@ namespace Clutch {
 		CT_INFO("Destroying Vulkan Renderer");
 		m_VulkanRenderer.reset();
 
-		CT_INFO("Destorying Vulkan Uniform Buffer");
+		CT_INFO("Destroying Vulkan Uniform Buffer");
 		m_VulkanUniformBuffer.reset();
 
 		CT_INFO("Destroying Vulkan Buffer");
@@ -152,6 +155,9 @@ namespace Clutch {
 
 		CT_INFO("Destroying Vulkan Pipeline");
 		m_VulkanPipeline.reset();
+
+		CT_INFO("Destroying Vulkan ImGui");
+		m_VulkanImGui.reset();
 
 		CT_INFO("Destroying Vulkan Swapchain");
 		m_VulkanSwapchain.reset();

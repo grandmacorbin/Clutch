@@ -219,6 +219,8 @@ namespace Clutch {
 
 		vkCmdBeginRendering(m_CommandBuffers[m_CurrentFrame], &renderingInfo);
 
+		m_VulkanImGui->newFrame();
+
 
 		vkCmdBindPipeline(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
 
@@ -251,6 +253,8 @@ namespace Clutch {
 			0, 1, &descriptorSet, 0, nullptr);
 
 		vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], m_VulkanBuffer->getIndexCount(), 1, 0, 0, 0);
+
+		m_VulkanImGui->render(m_CommandBuffers[m_CurrentFrame]);
 
 		vkCmdEndRendering(m_CommandBuffers[m_CurrentFrame]);
 

@@ -1,0 +1,44 @@
+#pragma once
+#include "Clutch/Core.h"
+#include "GLFW/glfw3.h"
+#include "volk.h"
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_vulkan.h"
+#include "Clutch/Platform/Vulkan/VulkanContext.h"
+#include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
+
+namespace Clutch {
+
+	class CLUTCH_API VulkanImGui
+	{
+	public:
+		VulkanImGui(VulkanContext* context, VulkanSwapchain* swapchain, GLFWwindow* window) 
+			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_Window(window)
+		{
+		}
+		~VulkanImGui()
+		{
+			destroy();
+		}
+
+		void init();
+
+		void destroy();
+
+		void newFrame();
+
+		void render(VkCommandBuffer commandBuffer);
+
+	private:
+		static void checkVkResult(VkResult err);
+
+		GLFWwindow* m_Window;
+		VulkanContext* m_VulkanContext;
+		VulkanSwapchain* m_VulkanSwapchain;
+
+	};
+
+}
+
+

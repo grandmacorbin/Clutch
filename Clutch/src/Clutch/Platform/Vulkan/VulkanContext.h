@@ -22,6 +22,8 @@ namespace Clutch {
 
 		void destroy();
 
+		uint32_t getApiVersion() const { return m_ApiVersion; }
+
 		VkInstance getInstance() const { return m_Instance; }
 
 		VkPhysicalDevice getPhysicalDevice() const { return m_PhysicalDevice; }
@@ -38,6 +40,7 @@ namespace Clutch {
 		void createDevice();
 		bool isDeviceSuitable(VkPhysicalDevice const physicalDevice);
 
+		uint32_t m_ApiVersion = VK_API_VERSION_1_0;
 		VkInstance m_Instance = VK_NULL_HANDLE;
 		VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
 		VkDevice m_Device = VK_NULL_HANDLE;

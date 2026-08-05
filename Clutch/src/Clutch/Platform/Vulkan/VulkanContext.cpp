@@ -66,6 +66,7 @@ namespace Clutch {
 			.engineVersion = VK_MAKE_VERSION(1, 0, 0),
 			.apiVersion = VK_API_VERSION_1_4
 		};
+		m_ApiVersion = appInfo.apiVersion;
 
 		std::vector<char const*> requiredLayers;
 		if (enableValidationLayers)

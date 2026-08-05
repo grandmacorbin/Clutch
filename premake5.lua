@@ -37,7 +37,13 @@ project "Clutch"
         "%{prj.name}/src/**.cpp",
         "%{prj.name}/src/**.slang",
         "%{prj.name}/vendor/volk/volk.c",
-        "%{prj.name}/vendor/volk/volk.h"
+        "%{prj.name}/vendor/volk/volk.h",
+        "%{prj.name}/vendor/imgui/*.cpp",
+        "%{prj.name}/vendor/imgui/*.h",
+        "%{prj.name}/vendor/imgui/backends/imgui_impl_glfw.cpp",
+        "%{prj.name}/vendor/imgui/backends/imgui_impl_glfw.h",
+        "%{prj.name}/vendor/imgui/backends/imgui_impl_vulkan.cpp",
+        "%{prj.name}/vendor/imgui/backends/imgui_impl_vulkan.h"
     }
 
     includedirs
@@ -46,7 +52,8 @@ project "Clutch"
         "%{prj.name}/vendor/spdlog/include",
         "%{prj.name}/vendor/volk",
         "%{prj.name}/vendor/glm",
-        "%{prj.name}/vendor/imgui"
+        "%{prj.name}/vendor/imgui",
+        "%{prj.name}/vendor/imgui/backends",
         "%{IncludeDir.GLFW}",
         "%{IncludeDir.VulkanSDK}"
     }
@@ -66,6 +73,8 @@ project "Clutch"
         {
             "CT_PLATFORM_WINDOWS",
             "CT_BUILD_DLL",
+            "IMGUI_IMPL_VULKAN_NO_PROTOTYPES",
+            "IMGUI_IMPL_VULKAN_USE_VOLK"
         }
 
         postbuildcommands
@@ -74,6 +83,9 @@ project "Clutch"
         }
 
     filter "files:Clutch/vendor/volk/volk.c"
+        enablepch "off"
+
+    filter "files:Clutch/vendor/imgui/**.cpp"
         enablepch "off"
     filter {}
 
