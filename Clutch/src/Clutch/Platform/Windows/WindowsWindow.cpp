@@ -45,7 +45,10 @@ namespace Clutch {
 		m_VulkanBuffer = std::make_unique<VulkanBuffer>(m_VulkanContext);
 		m_VulkanBuffer->Init();
 
-		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get());
+		m_Camera = std::make_unique<Camera>();
+		m_Camera->setAspectRatio((float)props.Width / props.Height);
+
+		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_Camera.get());
 		m_VulkanUniformBuffer->init();
 
 
@@ -135,7 +138,7 @@ namespace Clutch {
 				data.EventCallback(event);
 			});
 
-		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window);
+		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window, m_Camera.get());
 		m_VulkanImGui->init();
 
 		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get(), m_VulkanUniformBuffer.get());
@@ -158,6 +161,9 @@ namespace Clutch {
 
 		CT_INFO("Destroying Vulkan ImGui");
 		m_VulkanImGui.reset();
+
+		CT_INFO("Destroying Camera");
+		m_Camera.reset();
 
 		CT_INFO("Destroying Vulkan Swapchain");
 		m_VulkanSwapchain.reset();

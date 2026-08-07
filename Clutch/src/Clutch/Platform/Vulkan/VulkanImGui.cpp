@@ -1,5 +1,7 @@
 #include "ctpch.h"
 #include "VulkanImGui.h"
+#include "glm/glm.hpp"
+#include "glm/gtc/type_ptr.hpp"
 
 namespace Clutch {
 
@@ -40,6 +42,7 @@ namespace Clutch {
 			CT_ERROR("Failed to init ImGui");
 			return;
 		}
+		
 	}
 
 	void VulkanImGui::destroy()
@@ -64,8 +67,21 @@ namespace Clutch {
 
 		ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
 
+		
 		ImGui::Begin("Debug", nullptr, flags);
 		ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+		glm::vec3 pos = m_Camera->getPosition();
+		if (ImGui::SliderFloat3("position", glm::value_ptr(pos), -10.0f, 10.0f))
+			m_Camera->setPosition(pos);
+
+		float yaw = m_Camera->getYaw();
+		if (ImGui::SliderFloat("yaw", &yaw, -180.0f, 180.0f))
+			m_Camera->setYaw(yaw);
+
+		float pitch = m_Camera->getPitch();
+		if (ImGui::SliderFloat("pitch", &pitch, -180.0f, 180.0f))
+			m_Camera->setPitch(pitch);
+
 		ImGui::End();
 
 		ImGui::Render();
