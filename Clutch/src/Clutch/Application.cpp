@@ -8,8 +8,12 @@ namespace Clutch {
 
 #define BIND_EVENT_FN(x) std::bind(&Application::x, this, std::placeholders::_1)
 
+	Application* Application::s_Instance = nullptr;
+
 	Application::Application()
 	{
+		s_Instance = this;
+
 		m_VulkanContext = std::make_unique<VulkanContext>();
 		m_VulkanContext->init();
 
@@ -49,10 +53,16 @@ namespace Clutch {
 
 	void Application::Run()
 	{
+		auto lastFrameTime = std::chrono::high_resolution_clock::now();
+
 		while (m_Running)
 		{
-			for(Layer* layer : m_LayerStack)
-				layer->OnUpdate();
+			auto currentTime = std::chrono::high_resolution_clock::now();
+			float deltaTime = std::chrono::duration<float>(currentTime - lastFrameTime).count();
+			lastFrameTime = currentTime;
+
+			for (Layer* layer : m_LayerStack)
+				layer->OnUpdate(deltaTime);
 
 			m_Window->OnUpdate();
 		}

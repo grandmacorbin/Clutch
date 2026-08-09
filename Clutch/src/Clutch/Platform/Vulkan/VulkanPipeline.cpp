@@ -48,17 +48,10 @@ namespace Clutch {
 
 	bool VulkanPipeline::createDescriptorLayout()
 	{
-		VkDescriptorSetLayoutBinding uboLayoutBinding{
-			.binding = 0,
-			.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-			.descriptorCount = 1,
-			.stageFlags = VK_SHADER_STAGE_VERTEX_BIT
-		};
-
 		VkDescriptorSetLayoutCreateInfo layoutInfo{
 			.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-			.bindingCount = 1,
-			.pBindings = &uboLayoutBinding,
+			.bindingCount = static_cast<uint32_t>(m_PipelineConfig.descriptorBindings.size()),
+			.pBindings = m_PipelineConfig.descriptorBindings.data(),
 		};
 
 		if (vkCreateDescriptorSetLayout(m_VulkanContext->getDevice(), &layoutInfo, nullptr, &m_DescriptorSetLayout) != VK_SUCCESS)
@@ -90,7 +83,7 @@ namespace Clutch {
 
 	bool VulkanPipeline::createPipeline()
 	{
-		VkShaderModule shaderModule = CreateShaderModule(readFile("../Clutch/shaders/Shader.spv"));
+		VkShaderModule shaderModule = CreateShaderModule(readFile(m_PipelineConfig.shaderPath));
 		if (shaderModule == nullptr) {
 			CT_ERROR("Failed to createShader Module");
 			return false;
@@ -102,6 +95,7 @@ namespace Clutch {
 			.module = shaderModule,
 			.pName = "vertMain"
 		};
+		
 
 		VkPipelineShaderStageCreateInfo fragShaderStageInfo{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -116,15 +110,18 @@ namespace Clutch {
 
 		VkPipelineDynamicStateCreateInfo dynamicState{ .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO, .dynamicStateCount = static_cast<uint32_t>(dynamicStates.size()), .pDynamicStates = dynamicStates.data() };
 
-		auto bindingDescription = VulkanBuffer::Vertex::getBindingDescrption();
-		auto attributeDescriptions = VulkanBuffer::Vertex::getAttributeDescriptions();
 		VkPipelineVertexInputStateCreateInfo vertexInputInfo{
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-			.vertexBindingDescriptionCount = 1,
-			.pVertexBindingDescriptions = &bindingDescription,
-			.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributeDescriptions.size()),
-			.pVertexAttributeDescriptions = attributeDescriptions.data()
+				.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
 		};
+
+		if (m_PipelineConfig.hasVertexInput)
+		{
+			vertexInputInfo.vertexBindingDescriptionCount = 1;
+			vertexInputInfo.pVertexBindingDescriptions = &m_PipelineConfig.bindingDescription;
+			vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(m_PipelineConfig.attributeDescriptions.size());
+			vertexInputInfo.pVertexAttributeDescriptions = m_PipelineConfig.attributeDescriptions.data();
+		}
+		
 
 		VkPipelineDepthStencilStateCreateInfo depthStencil{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
@@ -148,7 +145,7 @@ namespace Clutch {
 			.depthClampEnable = VK_FALSE,
 			.rasterizerDiscardEnable = VK_FALSE,
 			.polygonMode = VK_POLYGON_MODE_FILL,
-			.cullMode = VK_CULL_MODE_BACK_BIT,
+			.cullMode = m_PipelineConfig.cullMode,
 			.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
 			.depthBiasEnable = VK_FALSE,
 			.lineWidth = 1.0f
@@ -163,7 +160,13 @@ namespace Clutch {
 		// VkPipelineDepthStencilStateCreateInfo *Add later
 
 		VkPipelineColorBlendAttachmentState colorBlendAttachment{
-			.blendEnable = VK_FALSE,
+			.blendEnable = m_PipelineConfig.blendEnable ? VK_TRUE : VK_FALSE,
+			.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
+			.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+			.colorBlendOp = VK_BLEND_OP_ADD,
+			.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
+			.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO,
+			.alphaBlendOp = VK_BLEND_OP_ADD,
 			.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT
 		};
 

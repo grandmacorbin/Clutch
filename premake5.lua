@@ -135,7 +135,9 @@ project "Sandbox"
     includedirs
     {
         "Clutch/vendor/spdlog/include",
-        "Clutch/src"
+        "Clutch/vendor/glm",
+        "Clutch/src",
+        "%{IncludeDir.GLFW}"
     }
 
     links

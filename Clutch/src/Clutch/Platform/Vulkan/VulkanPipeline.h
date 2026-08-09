@@ -8,11 +8,21 @@
 
 namespace Clutch {
 
+	struct VulkanPipelineConfig {
+		std::string shaderPath;
+		VkVertexInputBindingDescription bindingDescription{};
+		std::vector<VkVertexInputAttributeDescription> attributeDescriptions;
+		bool hasVertexInput = true;
+		bool blendEnable = false;
+		VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
+		std::vector<VkDescriptorSetLayoutBinding> descriptorBindings;
+	};
+
 	class CLUTCH_API VulkanPipeline
 	{
 	public:
-		VulkanPipeline(VulkanContext* context, VulkanSwapchain* swapchain) 
-			: m_VulkanContext(context), m_VulkanSwapchain(swapchain)
+		VulkanPipeline(VulkanContext* context, VulkanSwapchain* swapchain, VulkanPipelineConfig config) 
+			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_PipelineConfig(config)
 		{
 
 		}
@@ -44,6 +54,7 @@ namespace Clutch {
 		VkPipeline m_GraphicsPipeline;
 		VulkanContext* m_VulkanContext;
 		VulkanSwapchain* m_VulkanSwapchain;
+		VulkanPipelineConfig m_PipelineConfig;
 
 	};
 

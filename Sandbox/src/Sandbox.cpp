@@ -1,4 +1,6 @@
 #include <Clutch.h>
+#include "Clutch/Camera.h"
+#include "Layers/CameraController.h"
 
 class ExampleLayer : public Clutch::Layer
 {
@@ -8,7 +10,7 @@ public:
 	{
 	}
 
-	void OnUpdate() override
+	void OnUpdate(float deltaTime) override
 	{
 		CT_INFO("ExampleLayer::Update");
 	}
@@ -25,6 +27,7 @@ public:
 	Sandbox()
 	{
 		PushLayer(new ExampleLayer());
+		PushLayer(new CameraController(GetWindow().GetCamera()));
 	}
 
 	~Sandbox()
@@ -37,3 +40,5 @@ Clutch::Application* Clutch::CreateApplication()
 {
 	return new Sandbox();
 }
+
+#include "Clutch/EntryPoint.h"

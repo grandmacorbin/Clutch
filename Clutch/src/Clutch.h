@@ -5,6 +5,4 @@
 #include "Clutch/Layer.h"
 #include "Clutch/Log.h"
 
-// ---------EntryPoint----------
-#include "Clutch/EntryPoint.h"
 // -----------------------------

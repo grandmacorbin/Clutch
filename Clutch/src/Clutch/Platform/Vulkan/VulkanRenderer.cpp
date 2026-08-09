@@ -164,6 +164,7 @@ namespace Clutch {
 		};
 
 		m_VulkanUniformBuffer->updateUniformBuffers(m_CurrentFrame);
+		m_VulkanGridPass->update(m_CurrentFrame);
 
 		if(vkBeginCommandBuffer(m_CommandBuffers[m_CurrentFrame], &beginInfo) != VK_SUCCESS)
 		{
@@ -253,6 +254,8 @@ namespace Clutch {
 			0, 1, &descriptorSet, 0, nullptr);
 
 		vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], m_VulkanBuffer->getIndexCount(), 1, 0, 0, 0);
+		
+		m_VulkanGridPass->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
 		m_VulkanImGui->render(m_CommandBuffers[m_CurrentFrame]);
 

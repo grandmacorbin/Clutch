@@ -24,6 +24,16 @@ namespace Clutch {
 		Shutdown();
 	}
 
+	void* WindowsWindow::GetNativeWindow() const
+	{
+		return (void*)m_Window;
+	}
+
+	Camera* WindowsWindow::GetCamera() const
+	{
+		return m_Camera.get();
+	}
+
 	void WindowsWindow::Init(const WindowProps& props)
 	{
 		m_Data.Title = props.Title;
@@ -39,14 +49,48 @@ namespace Clutch {
 		m_VulkanSwapchain = std::make_unique<VulkanSwapchain>(m_VulkanContext, m_Window);
 		m_VulkanSwapchain->init();
 
-		m_VulkanPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get());
+		auto attrArray = VulkanBuffer::Vertex::getAttributeDescriptions();
+		VulkanPipelineConfig cubeConfig = {
+			.shaderPath = "../Clutch/shaders/Shader.spv",
+			.bindingDescription = VulkanBuffer::Vertex::getBindingDescrption(),
+			.attributeDescriptions = std::vector<VkVertexInputAttributeDescription>(attrArray.begin(), attrArray.end()),
+			.hasVertexInput = true,
+			.blendEnable = false,
+			.descriptorBindings = { 
+				VkDescriptorSetLayoutBinding{
+					.binding = 0,
+					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_VERTEX_BIT
+				} 
+			}
+		};
+		m_VulkanPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), cubeConfig);
 		m_VulkanPipeline->Init();
+
+		VulkanPipelineConfig gridConfig = {
+			.shaderPath = "../Clutch/shaders/GridShader.spv",
+			.hasVertexInput = false,
+			.blendEnable = true,
+			.cullMode = VK_CULL_MODE_NONE,
+			.descriptorBindings = {
+				VkDescriptorSetLayoutBinding {
+					.binding = 0,
+					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				}
+			}
+		};
+		m_VulkanGridPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), gridConfig);
+		m_VulkanGridPipeline->Init();
 
 		m_VulkanBuffer = std::make_unique<VulkanBuffer>(m_VulkanContext);
 		m_VulkanBuffer->Init();
 
 		m_Camera = std::make_unique<Camera>();
 		m_Camera->setAspectRatio((float)props.Width / props.Height);
+		m_Camera->setPosition(glm::vec3(0.0f, 2.0f, 3.0f));
 
 		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_Camera.get());
 		m_VulkanUniformBuffer->init();
@@ -138,10 +182,13 @@ namespace Clutch {
 				data.EventCallback(event);
 			});
 
+		m_VulkanGridPass = std::make_unique<VulkanGridPass>(m_VulkanContext, m_VulkanGridPipeline.get(), m_Camera.get());
+		m_VulkanGridPass->init();
+
 		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window, m_Camera.get());
 		m_VulkanImGui->init();
 
-		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get(), m_VulkanUniformBuffer.get());
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_VulkanBuffer.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get());
 		m_VulkanRenderer->Init();
 	}
 
@@ -149,6 +196,12 @@ namespace Clutch {
 	{
 		CT_INFO("Destroying Vulkan Renderer");
 		m_VulkanRenderer.reset();
+
+		CT_INFO("Destorying Vulkan Grid Pass");
+		m_VulkanGridPass.reset();
+
+		CT_INFO("Destroying Vulkan Grid Pipeline");
+		m_VulkanPipeline.reset();
 
 		CT_INFO("Destroying Vulkan Uniform Buffer");
 		m_VulkanUniformBuffer.reset();

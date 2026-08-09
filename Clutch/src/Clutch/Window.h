@@ -2,6 +2,7 @@
 #include "ctpch.h"
 
 #include "Clutch/Core.h"
+#include "Clutch/Camera.h"
 #include "Clutch/Events/Event.h"
 
 namespace Clutch {
@@ -26,6 +27,9 @@ namespace Clutch {
 		using EventCallbackFn = std::function<void(Event&)>;
 
 		virtual ~Window() {};
+
+		virtual void* GetNativeWindow() const = 0;
+		virtual Camera* GetCamera() const = 0;
 
 		virtual void OnUpdate() = 0;
 

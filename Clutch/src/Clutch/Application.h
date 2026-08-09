@@ -17,11 +17,16 @@ namespace Clutch {
 
 		void Run();
 
+		static Application& Get() { return *s_Instance; }
+
+		Window& GetWindow() { return *m_Window; }
+
 		void OnEvent(Event& e);
 
 		void PushLayer(Layer* layer);
 		void PushOverlay(Layer* overlay);
 	private:
+		static Application* s_Instance;
 		std::unique_ptr<VulkanContext> m_VulkanContext = nullptr;
 		bool OnWindowClose(WindowCloseEvent& e);
 		std::unique_ptr<Window> m_Window;
