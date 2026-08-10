@@ -60,7 +60,7 @@ namespace Clutch {
 
 	bool VulkanBuffer::createVertexBuffer()
 	{
-		VkDeviceSize bufferSize = sizeof(vertices[0]) * vertices.size();
+		VkDeviceSize bufferSize = sizeof(m_Vertices[0]) * m_Vertices.size();
 
 		auto [stagingBuffer, stagingBufferMemory] = 
 			VulkanMemoryUtils::createBuffer(m_VulkanContext, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
@@ -72,7 +72,7 @@ namespace Clutch {
 
 		void* dataStaging;
 		vkMapMemory(m_VulkanContext->getDevice(), stagingBufferMemory, 0, bufferSize, 0, &dataStaging);
-		memcpy(dataStaging, vertices.data(), bufferSize);
+		memcpy(dataStaging, m_Vertices.data(), bufferSize);
 		vkUnmapMemory(m_VulkanContext->getDevice(), stagingBufferMemory);
 
 		std::tie(m_VertexBuffer, m_VertexBufferMemory) = 
@@ -98,7 +98,7 @@ namespace Clutch {
 
 	bool VulkanBuffer::createIndexBuffer()
 	{
-		VkDeviceSize bufferSize = sizeof(indices[0]) * indices.size();
+		VkDeviceSize bufferSize = sizeof(m_Indices[0]) * m_Indices.size();
 
 		auto [stagingBuffer, stagingBufferMemory] = 
 			VulkanMemoryUtils::createBuffer(m_VulkanContext, bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
@@ -110,7 +110,7 @@ namespace Clutch {
 
 		void* dataStaging;
 		vkMapMemory(m_VulkanContext->getDevice(), stagingBufferMemory, 0, bufferSize, 0, &dataStaging);
-		memcpy(dataStaging, indices.data(), bufferSize);
+		memcpy(dataStaging, m_Indices.data(), bufferSize);
 		vkUnmapMemory(m_VulkanContext->getDevice(), stagingBufferMemory);
 
 		std::tie(m_IndexBuffer, m_IndexBufferMemory) =

@@ -7,7 +7,9 @@ namespace Clutch::Key {
 		W = GLFW_KEY_W,
 		A = GLFW_KEY_A,
 		S = GLFW_KEY_S,
-		D = GLFW_KEY_D
+		D = GLFW_KEY_D,
+		SPACE = GLFW_KEY_SPACE,
+		CTRL = GLFW_KEY_LEFT_CONTROL
 	};
 
 

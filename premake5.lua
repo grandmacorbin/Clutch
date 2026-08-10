@@ -54,6 +54,7 @@ project "Clutch"
         "%{prj.name}/vendor/glm",
         "%{prj.name}/vendor/imgui",
         "%{prj.name}/vendor/imgui/backends",
+        "%{prj.name}/vendor/TinyObjLoader/",
         "%{IncludeDir.GLFW}",
         "%{IncludeDir.VulkanSDK}"
     }
@@ -143,6 +144,11 @@ project "Sandbox"
     links
     {
         "Clutch"
+    }
+
+    postbuildcommands
+    {
+        "{COPY} ../assets ../bin/" .. outputdir .. "/Sandbox/assets"
     }
 
     filter "system:windows"

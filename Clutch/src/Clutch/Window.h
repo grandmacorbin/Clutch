@@ -3,6 +3,7 @@
 
 #include "Clutch/Core.h"
 #include "Clutch/Camera.h"
+#include "Clutch/Scene.h"
 #include "Clutch/Events/Event.h"
 
 namespace Clutch {
@@ -30,6 +31,7 @@ namespace Clutch {
 
 		virtual void* GetNativeWindow() const = 0;
 		virtual Camera* GetCamera() const = 0;
+		virtual Scene* GetScene() const = 0;
 
 		virtual void OnUpdate() = 0;
 

@@ -31,6 +31,14 @@ void CameraController::OnUpdate(float deltaTime)
 	{
 		pos += m_Camera->getRight() * speed;
 	}
+	if (Clutch::Input::IsKeyPressed(Clutch::Key::SPACE))
+	{
+		pos += m_Camera->getUp() * speed;
+	}
+	if (Clutch::Input::IsKeyPressed(Clutch::Key::CTRL))
+	{
+		pos -= m_Camera->getUp() * speed;
+	}
 
 	m_Camera->setPosition(pos);
 }
@@ -87,8 +95,8 @@ bool CameraController::OnMouseMoved(Clutch::MouseMovedEvent& e)
 		float deltaY = y - m_LastMouseY;
 
 		float sensitivity = 0.1f;
-		m_Camera->setYaw(m_Camera->getYaw() - deltaX * sensitivity);
-		m_Camera->setPitch(m_Camera->getPitch() + deltaY * sensitivity);
+		m_Camera->setYaw(m_Camera->getYaw() + deltaX * sensitivity);
+		m_Camera->setPitch(m_Camera->getPitch() - deltaY * sensitivity);
 	}
 
 	m_LastMouseX = x;

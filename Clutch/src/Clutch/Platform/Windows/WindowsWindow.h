@@ -9,7 +9,7 @@
 #include "Clutch/Platform/Vulkan/VulkanPipeline.h"
 #include "Clutch/Platform/Vulkan/VulkanRenderer.h"
 #include "Clutch/Platform/Vulkan/VulkanGridPass.h"
-#include "Clutch/Platform/Vulkan/VulkanBuffer.h"
+#include "Clutch/Scene.h"
 #include "Clutch/Camera.h"
 #include "Clutch/Platform/Vulkan/VulkanUniformBuffer.h"
 
@@ -23,6 +23,7 @@ namespace Clutch {
 
 		void* GetNativeWindow() const override;
 		Camera* GetCamera() const override;
+		Scene* GetScene() const override;
 
 		void OnUpdate() override;
 
@@ -42,7 +43,7 @@ namespace Clutch {
 		std::unique_ptr<VulkanImGui> m_VulkanImGui;
 		std::unique_ptr<VulkanPipeline> m_VulkanPipeline;
 		std::unique_ptr<VulkanPipeline> m_VulkanGridPipeline;
-		std::unique_ptr<VulkanBuffer> m_VulkanBuffer;
+		std::unique_ptr<Scene> m_Scene;
 		std::unique_ptr<Camera> m_Camera;
 		std::unique_ptr <VulkanUniformBuffer> m_VulkanUniformBuffer;
 		std::unique_ptr<VulkanGridPass> m_VulkanGridPass;

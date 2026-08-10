@@ -16,6 +16,7 @@ namespace Clutch {
 		bool blendEnable = false;
 		VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
 		std::vector<VkDescriptorSetLayoutBinding> descriptorBindings;
+		uint32_t pushConstantSize = 0;
 	};
 
 	class CLUTCH_API VulkanPipeline

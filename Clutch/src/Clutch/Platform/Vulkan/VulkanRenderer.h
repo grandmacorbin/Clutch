@@ -5,7 +5,7 @@
 #include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
 #include "Clutch/Platform/Vulkan/VulkanImGui.h"
 #include "Clutch/Platform/Vulkan/VulkanPipeline.h"
-#include "Clutch/Platform/Vulkan/VulkanBuffer.h"
+#include "Clutch/Scene.h"
 #include "Clutch/Platform/Vulkan/VulkanUniformBuffer.h"
 #include "Clutch/Platform/Vulkan/VulkanGridPass.h"
 
@@ -16,8 +16,8 @@ namespace Clutch {
 	public:
 		static constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
-		VulkanRenderer(VulkanContext* context, VulkanSwapchain* swapchain, VulkanImGui* ImGui, VulkanPipeline* pipeline, VulkanBuffer* buffer, VulkanUniformBuffer* uniformBuffer, VulkanGridPass* gridPass)
-			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_VulkanImGui(ImGui), m_VulkanPipeline(pipeline), m_VulkanBuffer(buffer), m_VulkanUniformBuffer(uniformBuffer), m_VulkanGridPass(gridPass)
+		VulkanRenderer(VulkanContext* context, VulkanSwapchain* swapchain, VulkanImGui* ImGui, VulkanPipeline* pipeline, Scene* scene, VulkanUniformBuffer* uniformBuffer, VulkanGridPass* gridPass)
+			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_VulkanImGui(ImGui), m_VulkanPipeline(pipeline), m_Scene(scene), m_VulkanUniformBuffer(uniformBuffer), m_VulkanGridPass(gridPass)
 		{
 		}
 
@@ -53,7 +53,7 @@ namespace Clutch {
 		VulkanSwapchain* m_VulkanSwapchain;
 		VulkanImGui* m_VulkanImGui;
 		VulkanPipeline* m_VulkanPipeline;
-		VulkanBuffer* m_VulkanBuffer;
+		Scene* m_Scene;
 		VulkanUniformBuffer* m_VulkanUniformBuffer;
 		VulkanGridPass* m_VulkanGridPass;
 		VkCommandPool m_CommandPool = VK_NULL_HANDLE;

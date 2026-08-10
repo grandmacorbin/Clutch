@@ -41,6 +41,8 @@ namespace Clutch {
 
 		const glm::vec3 getRight() const { return m_Right; }
 
+		const glm::vec3 getUp() const { return glm::vec3(0.0f, 1.0f, 0.0f); }
+
 		const glm::mat4 getProjMatrix() const { return m_ProjMatrix; }
 
 		const glm::mat4 getViewMatrix() const { return m_ViewMatrix; }

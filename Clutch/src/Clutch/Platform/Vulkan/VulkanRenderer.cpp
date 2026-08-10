@@ -222,16 +222,6 @@ namespace Clutch {
 
 		m_VulkanImGui->newFrame();
 
-
-		vkCmdBindPipeline(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
-
-		VkBuffer vertexBuffers[] = { m_VulkanBuffer->getVertexBuffer() };
-		VkDeviceSize vertexOffsets[] = { 0 };
-		vkCmdBindVertexBuffers(m_CommandBuffers[m_CurrentFrame], 0, 1, vertexBuffers, vertexOffsets);
-
-		VkBuffer indexBuffer = { m_VulkanBuffer->getIndexBuffer() };
-		vkCmdBindIndexBuffer(m_CommandBuffers[m_CurrentFrame], indexBuffer, 0, VK_INDEX_TYPE_UINT16);
-
 		VkViewport viewport{
 			.x = 0.0f,
 			.y = 0.0f,
@@ -253,7 +243,23 @@ namespace Clutch {
 			VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->getPipelineLayout(),
 			0, 1, &descriptorSet, 0, nullptr);
 
-		vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], m_VulkanBuffer->getIndexCount(), 1, 0, 0, 0);
+		vkCmdBindPipeline(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
+
+		for (auto& object : m_Scene->getSceneObjects())
+		{
+			glm::mat4 model = object->getTransformMatrix();
+			vkCmdPushConstants(m_CommandBuffers[m_CurrentFrame], m_VulkanPipeline->getPipelineLayout(),
+				VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &model);
+
+			const VulkanBuffer* mesh = object->getMesh();
+
+			VkBuffer vertexBuffers[] = { mesh->getVertexBuffer() };
+			VkDeviceSize offsets[] = { 0 };
+			vkCmdBindVertexBuffers(m_CommandBuffers[m_CurrentFrame], 0, 1, vertexBuffers, offsets);
+			vkCmdBindIndexBuffer(m_CommandBuffers[m_CurrentFrame], mesh->getIndexBuffer(), 0, VK_INDEX_TYPE_UINT32);
+
+			vkCmdDrawIndexed(m_CommandBuffers[m_CurrentFrame], mesh->getIndexCount(), 1, 0, 0, 0);
+		}
 		
 		m_VulkanGridPass->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
