@@ -5,7 +5,7 @@
 namespace Clutch {
 	namespace VulkanVertexInfo {
 		VkVertexInputBindingDescription getBindingDescrption();
-		std::array<VkVertexInputAttributeDescription, 2> getAttributeDescriptions();
+		std::array<VkVertexInputAttributeDescription, 4> getAttributeDescriptions();
 	}
 		
 

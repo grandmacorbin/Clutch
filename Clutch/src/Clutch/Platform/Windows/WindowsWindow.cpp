@@ -61,18 +61,56 @@ namespace Clutch {
 			.attributeDescriptions = std::vector<VkVertexInputAttributeDescription>(attrArray.begin(), attrArray.end()),
 			.hasVertexInput = true,
 			.blendEnable = false,
+			.cullMode = VK_CULL_MODE_NONE,
 			.descriptorBindings = { 
 				VkDescriptorSetLayoutBinding{
 					.binding = 0,
 					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
 					.descriptorCount = 1,
-					.stageFlags = VK_SHADER_STAGE_VERTEX_BIT
-				} 
+					.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT
+				},
+				VkDescriptorSetLayoutBinding{
+					.binding = 1,
+					.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				},
+			},
+			.objectDescriptorBindings = {
+				VkDescriptorSetLayoutBinding{
+					.binding = 0,
+					.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				},
 			},
 			.pushConstantSize = sizeof(glm::mat4)
 		};
 		m_VulkanPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), objectConfig);
 		m_VulkanPipeline->Init();
+
+		VulkanPipelineConfig shadowConfig = {
+			.shaderPath = "../Clutch/shaders/ShadowShader.spv",
+			.bindingDescription = VulkanVertexInfo::getBindingDescrption(),
+			.attributeDescriptions = std::vector<VkVertexInputAttributeDescription>(attrArray.begin(), attrArray.end()),
+			.hasVertexInput = true,
+			.hasColorAttachment = false,
+			.blendEnable = false,
+			.cullMode = VK_CULL_MODE_NONE,
+			.depthFormatOverride = VK_FORMAT_D32_SFLOAT,
+			.descriptorBindings = {
+				VkDescriptorSetLayoutBinding {
+					.binding = 0,
+					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_VERTEX_BIT
+				}
+			},
+			.pushConstantSize = sizeof(glm::mat4),
+		};
+
+		m_VulkanShadowPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), shadowConfig);
+		m_VulkanShadowPipeline->Init();
 
 		VulkanPipelineConfig gridConfig = {
 			.shaderPath = "../Clutch/shaders/GridShader.spv",
@@ -89,16 +127,20 @@ namespace Clutch {
 			},
 			.pushConstantSize = 0
 		};
+
 		m_VulkanGridPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), gridConfig);
 		m_VulkanGridPipeline->Init();
 
-		m_Scene = std::make_unique<Scene>(m_VulkanContext);
+		m_Scene = std::make_unique<Scene>(m_VulkanContext, m_VulkanPipeline.get());
 
 		m_Camera = std::make_unique<Camera>();
 		m_Camera->setAspectRatio((float)props.Width / props.Height);
 		m_Camera->setPosition(glm::vec3(0.0f, 2.0f, 3.0f));
 
-		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_Camera.get());
+		m_VulkanShadowMap = std::make_unique<VulkanShadowMap>(m_VulkanContext, m_VulkanShadowPipeline.get(), m_Scene.get());
+		m_VulkanShadowMap->init();
+
+		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_Camera.get(), m_Scene.get(), m_VulkanShadowMap.get());
 		m_VulkanUniformBuffer->init();
 
 
@@ -194,7 +236,7 @@ namespace Clutch {
 		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window, m_Camera.get());
 		m_VulkanImGui->init();
 
-		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_Scene.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get());
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_Scene.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get(), m_VulkanShadowMap.get());
 		m_VulkanRenderer->Init();
 	}
 
@@ -208,6 +250,9 @@ namespace Clutch {
 
 		CT_INFO("Destroying Vulkan Grid Pipeline");
 		m_VulkanPipeline.reset();
+
+		CT_INFO("Dstroying shadow Map");
+		m_VulkanShadowMap.reset();
 
 		CT_INFO("Destroying Vulkan Uniform Buffer");
 		m_VulkanUniformBuffer.reset();

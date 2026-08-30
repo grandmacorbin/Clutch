@@ -163,6 +163,7 @@ namespace Clutch {
 			.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
 		};
 
+		m_VulkanShadowMap->update(m_CurrentFrame);
 		m_VulkanUniformBuffer->updateUniformBuffers(m_CurrentFrame);
 		m_VulkanGridPass->update(m_CurrentFrame);
 
@@ -171,6 +172,8 @@ namespace Clutch {
 			CT_ERROR("Failed to begin recording command buffer");
 			return;
 		}
+
+		m_VulkanShadowMap->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
 		transitionImageLayout(imageIndex,
 			VK_IMAGE_LAYOUT_UNDEFINED,
@@ -250,6 +253,10 @@ namespace Clutch {
 			glm::mat4 model = object->getTransformMatrix();
 			vkCmdPushConstants(m_CommandBuffers[m_CurrentFrame], m_VulkanPipeline->getPipelineLayout(),
 				VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &model);
+
+			VkDescriptorSet materialSet = object->getMaterialDescriptorSet();
+			vkCmdBindDescriptorSets(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->getPipelineLayout(),
+				1, 1, &materialSet, 0, nullptr);
 
 			const VulkanBuffer* mesh = object->getMesh();
 

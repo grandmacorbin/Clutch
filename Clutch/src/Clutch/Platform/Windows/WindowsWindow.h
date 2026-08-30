@@ -9,6 +9,7 @@
 #include "Clutch/Platform/Vulkan/VulkanPipeline.h"
 #include "Clutch/Platform/Vulkan/VulkanRenderer.h"
 #include "Clutch/Platform/Vulkan/VulkanGridPass.h"
+#include "Clutch/Platform/Vulkan/VulkanShadowMap.h"
 #include "Clutch/Scene.h"
 #include "Clutch/Camera.h"
 #include "Clutch/Platform/Vulkan/VulkanUniformBuffer.h"
@@ -43,10 +44,12 @@ namespace Clutch {
 		std::unique_ptr<VulkanImGui> m_VulkanImGui;
 		std::unique_ptr<VulkanPipeline> m_VulkanPipeline;
 		std::unique_ptr<VulkanPipeline> m_VulkanGridPipeline;
+		std::unique_ptr<VulkanPipeline> m_VulkanShadowPipeline;
 		std::unique_ptr<Scene> m_Scene;
 		std::unique_ptr<Camera> m_Camera;
 		std::unique_ptr <VulkanUniformBuffer> m_VulkanUniformBuffer;
 		std::unique_ptr<VulkanGridPass> m_VulkanGridPass;
+		std::unique_ptr<VulkanShadowMap> m_VulkanShadowMap;
 		std::unique_ptr<VulkanRenderer> m_VulkanRenderer;
 		
 

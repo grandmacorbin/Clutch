@@ -12,7 +12,7 @@ void CameraController::OnDetach()
 
 void CameraController::OnUpdate(float deltaTime)
 {
-	float speed = 2.5f * deltaTime;
+	float speed = 5.0f * deltaTime;
 	glm::vec3 pos = m_Camera->getPosition();
 
 	if (Clutch::Input::IsKeyPressed(Clutch::Key::W))

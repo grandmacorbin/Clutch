@@ -34,6 +34,12 @@ namespace Clutch {
 			m_DescriptorSetLayout = VK_NULL_HANDLE;
 		}
 
+		if (m_ObjectDescriptorSetLayout != VK_NULL_HANDLE)
+		{
+			vkDestroyDescriptorSetLayout(m_VulkanContext->getDevice(), m_ObjectDescriptorSetLayout, nullptr);
+			m_ObjectDescriptorSetLayout = VK_NULL_HANDLE;
+		}
+
 		if (m_GraphicsPipeline != VK_NULL_HANDLE)
 		{
 			vkDestroyPipeline(m_VulkanContext->getDevice(), m_GraphicsPipeline, nullptr);
@@ -60,6 +66,21 @@ namespace Clutch {
 			return false;
 		}
 
+		if (!m_PipelineConfig.objectDescriptorBindings.empty())
+		{
+			VkDescriptorSetLayoutCreateInfo objectLayoutInfo{
+				.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+				.bindingCount = static_cast<uint32_t>(m_PipelineConfig.objectDescriptorBindings.size()),
+				.pBindings = m_PipelineConfig.objectDescriptorBindings.data(),
+			};
+
+			if (vkCreateDescriptorSetLayout(m_VulkanContext->getDevice(), &objectLayoutInfo, nullptr, &m_ObjectDescriptorSetLayout) != VK_SUCCESS)
+			{
+				CT_ERROR("Failed to create Object Descriptor Set Layout");
+				return false;
+			}
+		}
+
 		return true;
 	}
 
@@ -71,10 +92,13 @@ namespace Clutch {
 			.size = m_PipelineConfig.pushConstantSize
 		};
 
+		VkDescriptorSetLayout setLayouts[] = { m_DescriptorSetLayout, m_ObjectDescriptorSetLayout };
+		bool hasObjectSet = m_ObjectDescriptorSetLayout != VK_NULL_HANDLE;
+
 		VkPipelineLayoutCreateInfo pipelineLayoutInfo{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-			.setLayoutCount = 1,
-			.pSetLayouts = &m_DescriptorSetLayout,
+			.setLayoutCount = hasObjectSet ? 2u : 1u,
+			.pSetLayouts = setLayouts,
 			.pushConstantRangeCount = m_PipelineConfig.pushConstantSize > 0 ? 1u : 0u,
 			.pPushConstantRanges = m_PipelineConfig.pushConstantSize > 0 ? &pushConstantRange : nullptr
 		};
@@ -181,16 +205,18 @@ namespace Clutch {
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
 			.logicOpEnable = VK_FALSE,
 			.logicOp = VK_LOGIC_OP_COPY,
-			.attachmentCount = 1,
-			.pAttachments = &colorBlendAttachment
+			.attachmentCount = m_PipelineConfig.hasColorAttachment ? 1u : 0u,
+			.pAttachments = m_PipelineConfig.hasColorAttachment ? &colorBlendAttachment : nullptr
 		};
 
-		VkFormat depthFormat = m_VulkanSwapchain->getDepthFormat();
+		VkFormat depthFormat = m_PipelineConfig.depthFormatOverride != VK_FORMAT_UNDEFINED 
+			? m_PipelineConfig.depthFormatOverride : m_VulkanSwapchain->getDepthFormat();
 		VkFormat colorFormat = m_VulkanSwapchain->getImageFormat();
+
 		VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-			.colorAttachmentCount = 1,
-			.pColorAttachmentFormats = &colorFormat,
+			.colorAttachmentCount = m_PipelineConfig.hasColorAttachment ? 1u : 0u,
+			.pColorAttachmentFormats = m_PipelineConfig.hasColorAttachment ? &colorFormat : nullptr,
 			.depthAttachmentFormat = depthFormat
 		};
 

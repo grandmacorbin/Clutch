@@ -13,9 +13,12 @@ namespace Clutch {
 		VkVertexInputBindingDescription bindingDescription{};
 		std::vector<VkVertexInputAttributeDescription> attributeDescriptions;
 		bool hasVertexInput = true;
+		bool hasColorAttachment = true;
 		bool blendEnable = false;
 		VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
+		VkFormat depthFormatOverride = VK_FORMAT_UNDEFINED;
 		std::vector<VkDescriptorSetLayoutBinding> descriptorBindings;
+		std::vector<VkDescriptorSetLayoutBinding> objectDescriptorBindings;
 		uint32_t pushConstantSize = 0;
 	};
 
@@ -38,6 +41,8 @@ namespace Clutch {
 
 		VkDescriptorSetLayout getDescriptorSetLayout() const { return m_DescriptorSetLayout; }
 
+		VkDescriptorSetLayout getObjectDescriptorSetLayout() const { return m_ObjectDescriptorSetLayout; }
+
 		VkPipelineLayout getPipelineLayout() const { return m_GraphicsPipelineLayout; }
 
 		VkPipeline GetPipeline() const { return m_GraphicsPipeline; }
@@ -50,7 +55,8 @@ namespace Clutch {
 		VkShaderModule CreateShaderModule(const std::vector<char>& code) const;
 		static std::vector<char> readFile(const std::string& filename);
 
-		VkDescriptorSetLayout m_DescriptorSetLayout;
+		VkDescriptorSetLayout m_DescriptorSetLayout = VK_NULL_HANDLE;
+		VkDescriptorSetLayout m_ObjectDescriptorSetLayout = VK_NULL_HANDLE;
 		VkPipelineLayout m_GraphicsPipelineLayout;
 		VkPipeline m_GraphicsPipeline;
 		VulkanContext* m_VulkanContext;

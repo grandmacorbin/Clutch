@@ -66,17 +66,19 @@ namespace Clutch {
 
 	bool VulkanUniformBuffer::createDescriptorPool()
 	{
-		VkDescriptorPoolSize poolSize{
-			.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-			.descriptorCount = VulkanRenderer::MAX_FRAMES_IN_FLIGHT
+		VkDescriptorPoolSize poolSizes[] = {
+			{ .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+			.descriptorCount = VulkanRenderer::MAX_FRAMES_IN_FLIGHT },
+			{.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+			.descriptorCount = VulkanRenderer::MAX_FRAMES_IN_FLIGHT },
 		};
 
 		VkDescriptorPoolCreateInfo poolInfo{
 			.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
 			.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
 			.maxSets = VulkanRenderer::MAX_FRAMES_IN_FLIGHT,
-			.poolSizeCount = 1,
-			.pPoolSizes = &poolSize
+			.poolSizeCount = 2,
+			.pPoolSizes = poolSizes
 		};
 
 		if (vkCreateDescriptorPool(m_VulkanContext->getDevice(), &poolInfo, nullptr, &m_DescriptorPool) != VK_SUCCESS)
@@ -112,17 +114,35 @@ namespace Clutch {
 				.offset = 0,
 				.range = sizeof(UniformBufferObject)
 			};
-			VkWriteDescriptorSet descriptorWrite{
-				.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-				.dstSet = m_DescriptorSets[i],
-				.dstBinding = 0,
-				.dstArrayElement = 0,
-				.descriptorCount = 1,
-				.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-				.pBufferInfo = &bufferInfo
+
+			VkDescriptorImageInfo imageInfo{
+				.sampler = m_ShadowMap->getShadowMapSampler(),
+				.imageView = m_ShadowMap->getShadowMapImageView(),
+				.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 			};
 
-			vkUpdateDescriptorSets(m_VulkanContext->getDevice(), 1, &descriptorWrite, 0, 0);
+			VkWriteDescriptorSet writes[] = {
+				{
+					.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+					.dstSet = m_DescriptorSets[i],
+					.dstBinding = 0,
+					.dstArrayElement = 0,
+					.descriptorCount = 1,
+					.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+					.pBufferInfo = &bufferInfo
+				},
+				{
+					.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+					.dstSet = m_DescriptorSets[i],
+					.dstBinding = 1,
+					.dstArrayElement = 0,
+					.descriptorCount = 1,
+					.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+					.pImageInfo = &imageInfo
+				}
+			};
+
+			vkUpdateDescriptorSets(m_VulkanContext->getDevice(), 2, writes, 0, 0);
 		}
 
 		return true;
@@ -138,6 +158,20 @@ namespace Clutch {
 		UniformBufferObject ubo{};
 		ubo.view = m_Camera->getViewMatrix();
 		ubo.proj = m_Camera->getProjMatrix();
+		ubo.viewPos = glm::vec4(m_Camera->getPosition(), 1.0f);
+		ubo.lightSpaceMatrix = m_ShadowMap->getLightSpaceMatrix();
+
+		const auto& lights = m_Scene->getLights();
+		int count = std::min(static_cast<int>(lights.size()), MAX_LIGHTS);
+		for (int i = 0; i < count; i++)
+		{
+			float typeFlag = (lights[i]->type == lightType::directional) ? 1.0f : 0.0f;
+			glm::vec3 posOrDir = (lights[i]->type == lightType::directional) ? lights[i]->direction : lights[i]->position;
+			ubo.lightPosOrDir[i] = glm::vec4(posOrDir, typeFlag);
+			ubo.lightColor[i] = glm::vec4(lights[i]->color, 1.0f);
+			
+		}
+		ubo.lightCount = count;
 
 		memcpy(m_UniformBuffersMapped[currentImage], &ubo, sizeof(ubo));
 	}
