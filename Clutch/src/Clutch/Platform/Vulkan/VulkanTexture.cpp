@@ -124,6 +124,11 @@ namespace Clutch {
 			VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
 		VkCommandBuffer cmd = VulkanMemoryUtils::beginSingleTimeCommands(m_VulkanContext, m_CommandPool);
+		if(cmd == VK_NULL_HANDLE)
+		{
+			CT_ERROR("Failed to begin single time commands for texture image");
+			return false;
+		}
 
 		VulkanMemoryUtils::transitionImageLayout(cmd, m_Image,
 			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT,
@@ -138,7 +143,7 @@ namespace Clutch {
 			VK_ACCESS_2_TRANSFER_WRITE_BIT, VK_ACCESS_2_SHADER_READ_BIT,
 			VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT);
 
-		VulkanMemoryUtils::endSingleTimeCommands(m_VulkanContext, cmd);
+		VulkanMemoryUtils::endSingleTimeCommands(m_VulkanContext, cmd, m_CommandPool);
 
 		vkDestroyBuffer(m_VulkanContext->getDevice(), stagingBuffer, nullptr);
 		vkFreeMemory(m_VulkanContext->getDevice(), stagingBufferMemory, nullptr);

@@ -14,6 +14,7 @@ namespace Clutch {
 	class VulkanPipeline;
 	class VulkanTexture;
 	class VulkanMaterial;
+	class VulkanBLAS;
 
 	class CLUTCH_API SceneObject
 	{
@@ -26,9 +27,11 @@ namespace Clutch {
 		void setTransformMatrix(glm::mat4 transform) { m_TransformMatrix = transform; }
 		bool isEmissive() const { return m_IsEmissive; }
 		VkDescriptorSet getMaterialDescriptorSet() const;
+		uint64_t getBLASDeviceAddress() const;
 
 	private:
 		std::unique_ptr<VulkanBuffer> m_ObjectMesh;
+		std::unique_ptr<VulkanBLAS> m_BLAS;
 		glm::mat4 m_TransformMatrix;
 		bool m_IsEmissive;
 		std::unique_ptr<VulkanMaterial> m_Material;

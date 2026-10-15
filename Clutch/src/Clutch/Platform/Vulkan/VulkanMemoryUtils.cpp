@@ -30,10 +30,21 @@ namespace Clutch {
 			return { VK_NULL_HANDLE, VK_NULL_HANDLE };
 		}
 
+		VkMemoryAllocateFlagsInfo allocFlagsInfo{
+			.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO,
+		};
+
+		if(usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT)
+		{
+			allocFlagsInfo.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
+		}
+
 		VkMemoryAllocateInfo allocInfo{
 			.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+			.pNext = &allocFlagsInfo,
 			.allocationSize = memRequirements.size,
-			.memoryTypeIndex = memoryTypeIndex
+			.memoryTypeIndex = memoryTypeIndex,
+			
 		};
 
 		VkDeviceMemory bufferMemory;
@@ -50,6 +61,16 @@ namespace Clutch {
 		}
 
 		return { buffer, bufferMemory };
+	}
+
+	VkDeviceAddress VulkanMemoryUtils::getBufferDeviceAddress(VulkanContext* context, VkBuffer buffer)
+	{
+		VkBufferDeviceAddressInfo bufferDeviceAddressInfo{
+			.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
+			.buffer = buffer
+		};
+
+		return vkGetBufferDeviceAddress(context->getDevice(), &bufferDeviceAddressInfo);
 	}
 
 	std::pair<VkImage, VkDeviceMemory> VulkanMemoryUtils::createImage(VulkanContext* context, uint32_t width, uint32_t height,
@@ -159,9 +180,7 @@ namespace Clutch {
 		};
 		vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, 1, &copyRegion);
 
-		endSingleTimeCommands(context, commandBuffer);
-		
-		vkFreeCommandBuffers(context->getDevice(), commandPool, 1, &commandBuffer);
+		endSingleTimeCommands(context, commandBuffer, commandPool);
 
 		return true;
 	}
@@ -209,11 +228,11 @@ namespace Clutch {
 
 	}
 
-	VkCommandBuffer VulkanMemoryUtils::beginSingleTimeCommands(VulkanContext* context, VkCommandPool commandPool)
+	VkCommandBuffer VulkanMemoryUtils::beginSingleTimeCommands(VulkanContext* context, VkCommandPool commandpool)
 	{
 		VkCommandBufferAllocateInfo allocInfo{
 			.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
-			.commandPool = commandPool,
+			.commandPool = commandpool,
 			.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
 			.commandBufferCount = 1
 		};
@@ -229,13 +248,14 @@ namespace Clutch {
 		if (vkBeginCommandBuffer(commandBuffer, &beginInfo) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to begin command buffer for copy");
+			vkFreeCommandBuffers(context->getDevice(), commandpool, 1, &commandBuffer);
 			return VK_NULL_HANDLE;
 		}
 
 		return commandBuffer;
 	}
 
-	void VulkanMemoryUtils::endSingleTimeCommands(VulkanContext* context, VkCommandBuffer commandBuffer)
+	void VulkanMemoryUtils::endSingleTimeCommands(VulkanContext* context, VkCommandBuffer commandBuffer, VkCommandPool commandpool)
 	{
 		vkEndCommandBuffer(commandBuffer);
 
@@ -248,8 +268,10 @@ namespace Clutch {
 		if (vkQueueSubmit(context->getGraphicsQueue(), 1, &submitInfo, VK_NULL_HANDLE) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to submit copy command buffer");
+			vkFreeCommandBuffers(context->getDevice(), commandpool, 1, &commandBuffer);
 			return;
 		}
 		vkQueueWaitIdle(context->getGraphicsQueue());
+		vkFreeCommandBuffers(context->getDevice(), commandpool, 1, &commandBuffer);
 	}
 }

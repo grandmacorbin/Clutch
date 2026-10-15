@@ -1,6 +1,7 @@
 #include "ctpch.h"
 #include "SceneObject.h"
 #include "Clutch/Platform/Vulkan/VulkanBuffer.h"
+#include "Clutch/Platform/Vulkan/VulkanBLAS.h"
 #include "Clutch/Platform/Vulkan/VulkanMaterial.h"
 
 namespace Clutch {
@@ -11,6 +12,9 @@ namespace Clutch {
 	{
 		m_ObjectMesh->Init();
 		m_Material->init();
+		m_BLAS = std::make_unique<VulkanBLAS>(context);
+		m_BLAS->init(m_ObjectMesh.get());
+		//std::cout << "SceneBLAS Device Address: " << m_BLAS->getBLASDeviceAddress() << std::endl;
 	}
 
 	SceneObject::~SceneObject() = default;
@@ -21,4 +25,8 @@ namespace Clutch {
 	}
 
 
+	uint64_t SceneObject::getBLASDeviceAddress() const
+	{
+		return m_BLAS->getBLASDeviceAddress();
+	}
 }

@@ -9,6 +9,8 @@ namespace Clutch {
 	public:
 		static std::pair<VkBuffer, VkDeviceMemory> createBuffer(VulkanContext* context, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties);
 
+		static VkDeviceAddress getBufferDeviceAddress(VulkanContext* context, VkBuffer buffer);
+
 		static std::pair<VkImage, VkDeviceMemory> createImage(VulkanContext* context, uint32_t width, uint32_t height,
 			VkFormat format, VkImageTiling tiling,
 			VkImageUsageFlags usage, VkMemoryPropertyFlags properties);
@@ -27,7 +29,7 @@ namespace Clutch {
 
 		static VkCommandBuffer beginSingleTimeCommands(VulkanContext* context, VkCommandPool commandpool);
 
-		static void endSingleTimeCommands(VulkanContext* context, VkCommandBuffer commandBuffer);
+		static void endSingleTimeCommands(VulkanContext* context, VkCommandBuffer commandBuffer, VkCommandPool commandpool);
 	};
 
 }

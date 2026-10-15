@@ -10,7 +10,10 @@ namespace Clutch {
 	};
 	std::vector<const char*> requiredDeviceExtensions = { 
 		VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-		VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME
+		VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
+		VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME,
+		VK_KHR_RAY_QUERY_EXTENSION_NAME,
+		VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME,
 	};
 
 	void VulkanContext::init()
@@ -188,9 +191,21 @@ namespace Clutch {
 		};
 		free(queueFamilyProperties);
 
+		VkPhysicalDeviceAccelerationStructureFeaturesKHR accelerationStructureFeatures = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR,
+			.pNext = NULL,
+			.accelerationStructure = VK_TRUE,
+		};
+
+		VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR,
+			.pNext = &accelerationStructureFeatures,
+			.rayQuery = VK_TRUE,
+		};
+
 		VkPhysicalDeviceExtendedDynamicStateFeaturesEXT extendedDynamicStateFeatures = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT,
-			.pNext = NULL,
+			.pNext = &rayQueryFeatures,
 			.extendedDynamicState = VK_TRUE,
 		};
 
@@ -201,9 +216,15 @@ namespace Clutch {
 			.dynamicRendering = VK_TRUE,
 		};
 
+		VkPhysicalDeviceVulkan12Features vulkan12Features = {
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+			.pNext = &vulkan13Features,
+			.bufferDeviceAddress = VK_TRUE,
+		};
+
 		VkPhysicalDeviceVulkan11Features vulkan11Features = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
-			.pNext = &vulkan13Features,
+			.pNext = &vulkan12Features,
 			.shaderDrawParameters = VK_TRUE,
 		};
 
@@ -228,6 +249,7 @@ namespace Clutch {
 			return;
 		}
 
+		volkLoadDevice(m_Device);
 		vkGetDeviceQueue(m_Device, m_GraphicsIndex, 0, &m_GraphicsQueue);
 	}
 
@@ -259,17 +281,35 @@ namespace Clutch {
 					{ return strcmp(availableExtension.extensionName, requiredExtension) == 0; });
 			});
 
+		if (!supportsAllRequiredExtensions)
+		{
+			// no error or warning just return false early so it doesnt have to check the features
+			return false;
+		}
 
+		VkPhysicalDeviceAccelerationStructureFeaturesKHR accelerationStructureFeatures{
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR,
+			.pNext = NULL,
+		};
+		VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures{
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR,
+			.pNext = &accelerationStructureFeatures
+		};
 		VkPhysicalDeviceExtendedDynamicStateFeaturesEXT extendedDynamicStateFeatures{
-		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT,
+			.pNext = &rayQueryFeatures
 		};
 		VkPhysicalDeviceVulkan13Features vulkan13Features{
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
 			.pNext = &extendedDynamicStateFeatures
 		};
+		VkPhysicalDeviceVulkan12Features vulkan12Features{
+			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+			.pNext = &vulkan13Features
+		};
 		VkPhysicalDeviceVulkan11Features vulkan11Features{
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
-			.pNext = &vulkan13Features
+			.pNext = &vulkan12Features
 		};
 		VkPhysicalDeviceFeatures2 features2{
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
@@ -279,10 +319,13 @@ namespace Clutch {
 		vkGetPhysicalDeviceFeatures2(physicalDevice, &features2);
 
 		bool supportsRequiredFeatures = vulkan11Features.shaderDrawParameters &&
+			vulkan12Features.bufferDeviceAddress &&
 			vulkan13Features.dynamicRendering &&
-			extendedDynamicStateFeatures.extendedDynamicState;
+			extendedDynamicStateFeatures.extendedDynamicState &&
+			rayQueryFeatures.rayQuery &&
+			accelerationStructureFeatures.accelerationStructure;
 
 		// Return true if the physicalDevice meets all the criteria
-		return supportsVulkan1_3 && supportsGraphics && supportsAllRequiredExtensions && supportsRequiredFeatures;
+		return supportsVulkan1_3 && supportsGraphics && supportsRequiredFeatures;
 	}
 }

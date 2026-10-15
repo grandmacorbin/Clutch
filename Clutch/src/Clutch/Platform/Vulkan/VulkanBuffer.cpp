@@ -76,7 +76,9 @@ namespace Clutch {
 		vkUnmapMemory(m_VulkanContext->getDevice(), stagingBufferMemory);
 
 		std::tie(m_VertexBuffer, m_VertexBufferMemory) = 
-			VulkanMemoryUtils::createBuffer(m_VulkanContext, bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+			VulkanMemoryUtils::createBuffer(m_VulkanContext, bufferSize,
+				VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR,
+				VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 		if (m_VertexBuffer == VK_NULL_HANDLE || m_VertexBufferMemory == VK_NULL_HANDLE)
 		{
 			CT_ERROR("Failed to create buffer");
@@ -114,7 +116,9 @@ namespace Clutch {
 		vkUnmapMemory(m_VulkanContext->getDevice(), stagingBufferMemory);
 
 		std::tie(m_IndexBuffer, m_IndexBufferMemory) =
-			VulkanMemoryUtils::createBuffer(m_VulkanContext, bufferSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+			VulkanMemoryUtils::createBuffer(m_VulkanContext, bufferSize,
+				VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR,
+				VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 		if (m_IndexBuffer == VK_NULL_HANDLE || m_IndexBufferMemory == VK_NULL_HANDLE)
 		{
 			CT_ERROR("Failed to create Index buffer");
