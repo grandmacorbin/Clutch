@@ -87,7 +87,7 @@ namespace Clutch {
 	bool VulkanPipeline::createPipelineLayout()
 	{
 		VkPushConstantRange pushConstantRange{
-			.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+			.stageFlags = m_PipelineConfig.pushConstantStageFlags,
 			.offset = 0,
 			.size = m_PipelineConfig.pushConstantSize
 		};
@@ -156,8 +156,8 @@ namespace Clutch {
 
 		VkPipelineDepthStencilStateCreateInfo depthStencil{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-			.depthTestEnable = VK_TRUE,
-			.depthWriteEnable = VK_TRUE,
+			.depthTestEnable = m_PipelineConfig.depthTestEnable ? VK_TRUE : VK_FALSE,
+			.depthWriteEnable = m_PipelineConfig.depthWriteEnable ? VK_TRUE : VK_FALSE,
 			.depthCompareOp = VK_COMPARE_OP_LESS,
 			.depthBoundsTestEnable = VK_FALSE,
 			.stencilTestEnable = VK_FALSE,

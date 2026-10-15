@@ -26,6 +26,7 @@ Sampler2D diffuseTexture;
 
 struct PushConstants {
 	float4x4 model;
+	float isEmissive;
 };
 [[vk::push_constant]]
 ConstantBuffer<PushConstants> pushConstants;
@@ -51,7 +52,7 @@ VSOutput vertMain(VSInput input) {
 }
 
 
-float ShadowFactor(float4 lightSpacePos)
+float ShadowFactor(float4 lightSpacePos, float3 normal, float3 lightDir)
 {
 	float3 projCoords = lightSpacePos.xyz / lightSpacePos.w;
 	float2 shadowUV = projCoords.xy * 0.5 + 0.5;
@@ -62,7 +63,7 @@ float ShadowFactor(float4 lightSpacePos)
 		return 1.0;
 	}
 
-	float bias = 0.0005;
+	float bias = max(0.005 * (1.0 - dot(normal, lightDir)), 0.0005);
 	float2 texelSize = float2(1.0 / 2048.0, 1.0 / 2048.0) * 3.0;
 
 	float shadow = 0.0;
@@ -83,6 +84,14 @@ float ShadowFactor(float4 lightSpacePos)
 [shader("fragment")]
 float4 fragMain(VSOutput vertIn) : SV_Target
 {
+	float3 texColor = diffuseTexture.Sample(vertIn.uv).rgb;
+
+	if (pushConstants.isEmissive > 0.5)
+	{
+		float3 emissiveColor = vertIn.color * texColor * 2.0;
+		return float4(emissiveColor, 1.0);
+	}
+
 	float3 normal = normalize(vertIn.worldNormal);
 	float3 viewDir = normalize(ubo.viewPos.xyz - vertIn.worldPos);
 
@@ -116,11 +125,10 @@ float4 fragMain(VSOutput vertIn) : SV_Target
 		float spec = pow(max(dot(normal, halfDir), 0.0), 32);
 		float3 specular = 0.5 * spec * ubo.lightColor[i].rgb * attenuation;
 
-		float shadow = (ubo.lightPosOrDir[i].w > 0.0) ? ShadowFactor(lightSpacePos) : 1.0;
+		float shadow = (ubo.lightPosOrDir[i].w > 0.0) ? ShadowFactor(lightSpacePos, normal, lightDir) : 1.0;
 		result += ambient + shadow * (diffuse + specular);
 	}
 
-	float3 texColor = diffuseTexture.Sample(vertIn.uv).rgb;
 	result *= texColor;
 	return float4(result, 1.0);
 }

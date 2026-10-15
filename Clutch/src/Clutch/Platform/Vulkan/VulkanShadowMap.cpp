@@ -89,14 +89,66 @@ namespace Clutch {
 			}
 		}
 
-		glm::vec3 lightPos = -lightDir * SHADOW_DISTANCE;
 		glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
 		if (glm::abs(glm::dot(lightDir, up)) > 0.99f)
 		{
 			up = glm::vec3(0.0f, 0.0f, 1.0f);
 		}
-		glm::mat4 lightView = glm::lookAt(lightPos, glm::vec3(0.0f), up);
-		glm::mat4 lightProj = glm::ortho(-SHADOW_ORTHO_SIZE, SHADOW_ORTHO_SIZE, -SHADOW_ORTHO_SIZE, SHADOW_ORTHO_SIZE, 0.1f, 100.0f);
+
+		// Unproject the camera's clip-space frustum corners into world space
+		glm::mat4 camInvViewProj = glm::inverse(m_Camera->getProjMatrix() * m_Camera->getViewMatrix());
+		std::array<glm::vec3, 8> frustumCorners;
+		int cornerIndex = 0;
+		for (int x = 0; x <= 1; x++)
+		{
+			for (int y = 0; y <= 1; y++)
+			{
+				for (int z = 0; z <= 1; z++)
+				{
+					glm::vec4 corner = camInvViewProj * glm::vec4(
+						x == 0 ? -1.0f : 1.0f,
+						y == 0 ? -1.0f : 1.0f,
+						static_cast<float>(z),
+						1.0f);
+					frustumCorners[cornerIndex++] = glm::vec3(corner) / corner.w;
+				}
+			}
+		}
+
+		glm::vec3 frustumCenter(0.0f);
+		for (const auto& corner : frustumCorners)
+		{
+			frustumCenter += corner;
+		}
+		frustumCenter /= 8.0f;
+
+		glm::mat4 lightView = glm::lookAt(frustumCenter - lightDir * SHADOW_DISTANCE, frustumCenter, up);
+
+		// Fit the shadow's ortho box tightly around the camera's frustum, in light space
+		glm::vec3 minBounds(std::numeric_limits<float>::max());
+		glm::vec3 maxBounds(std::numeric_limits<float>::lowest());
+		for (const auto& corner : frustumCorners)
+		{
+			glm::vec3 lightSpaceCorner = glm::vec3(lightView * glm::vec4(corner, 1.0f));
+			minBounds = glm::min(minBounds, lightSpaceCorner);
+			maxBounds = glm::max(maxBounds, lightSpaceCorner);
+		}
+
+		// Pad the box so shadow casters just outside the visible frustum aren't lost.
+		// Extending toward the light (maxBounds.z) matters most: an object positioned
+		// between the light and the visible area can still cast a shadow onto it,
+		// even if the object itself is currently off-screen.
+		glm::vec3 boundsSize = maxBounds - minBounds;
+		constexpr float lateralPaddingFactor = 0.25f;
+		constexpr float casterPadding = 20.0f;
+
+		minBounds.x -= boundsSize.x * lateralPaddingFactor;
+		maxBounds.x += boundsSize.x * lateralPaddingFactor;
+		minBounds.y -= boundsSize.y * lateralPaddingFactor;
+		maxBounds.y += boundsSize.y * lateralPaddingFactor;
+		maxBounds.z += casterPadding;
+
+		glm::mat4 lightProj = glm::ortho(minBounds.x, maxBounds.x, minBounds.y, maxBounds.y, -maxBounds.z, -minBounds.z);
 		lightProj[1][1] *= -1;
 
 		m_LightSpaceMatrix = lightProj * lightView;

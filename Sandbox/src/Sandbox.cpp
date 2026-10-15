@@ -2,6 +2,7 @@
 #include "Clutch/Camera.h"
 #include "Layers/CameraController.h"
 #include "Layers/SceneLayer.h"
+#include "Layers/GalaxyLayer.h"
 
 class ExampleLayer : public Clutch::Layer
 {
@@ -28,7 +29,8 @@ public:
 	Sandbox()
 	{
 		//PushLayer(new ExampleLayer());
-		PushLayer(new SceneLayer());
+		PushLayer(new GalaxyLayer());
+		//PushLayer(new SceneLayer());
 		PushLayer(new CameraController(GetWindow().GetCamera()));
 
 	}

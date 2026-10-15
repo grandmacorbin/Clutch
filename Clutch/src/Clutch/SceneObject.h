@@ -3,6 +3,7 @@
 #include "Clutch/Vertex.h"
 #include "glm/glm.hpp"
 
+
 struct VkDescriptorSet_T;
 typedef VkDescriptorSet_T* VkDescriptorSet;
 
@@ -17,16 +18,19 @@ namespace Clutch {
 	class CLUTCH_API SceneObject
 	{
 	public:
-		SceneObject(VulkanContext* context, VulkanPipeline* pipeline, std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture);
+		SceneObject(VulkanContext* context, VulkanPipeline* pipeline, std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture, bool isEmissive = false);
 		~SceneObject();
 
 		const VulkanBuffer* getMesh() const { return m_ObjectMesh.get(); }
 		glm::mat4 getTransformMatrix() const { return m_TransformMatrix; }
+		void setTransformMatrix(glm::mat4 transform) { m_TransformMatrix = transform; }
+		bool isEmissive() const { return m_IsEmissive; }
 		VkDescriptorSet getMaterialDescriptorSet() const;
 
 	private:
 		std::unique_ptr<VulkanBuffer> m_ObjectMesh;
 		glm::mat4 m_TransformMatrix;
+		bool m_IsEmissive;
 		std::unique_ptr<VulkanMaterial> m_Material;
 	};
 

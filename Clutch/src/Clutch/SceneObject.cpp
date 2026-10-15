@@ -5,9 +5,9 @@
 
 namespace Clutch {
 
-	SceneObject::SceneObject(VulkanContext* context, VulkanPipeline* pipeline, std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture)
+	SceneObject::SceneObject(VulkanContext* context, VulkanPipeline* pipeline, std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture, bool isEmissive)
 		: m_ObjectMesh(std::make_unique<VulkanBuffer>(context, vertices, indices)), m_TransformMatrix(transformMatrix),
-		  m_Material(std::make_unique<VulkanMaterial>(context, pipeline, texture))
+		  m_IsEmissive(isEmissive), m_Material(std::make_unique<VulkanMaterial>(context, pipeline, texture))
 	{
 		m_ObjectMesh->Init();
 		m_Material->init();
@@ -19,5 +19,6 @@ namespace Clutch {
 	{
 		return m_Material->getDescriptorSet();
 	}
+
 
 }

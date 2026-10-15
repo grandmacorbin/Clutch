@@ -12,12 +12,11 @@ namespace Clutch
 	class VulkanShadowMap
 	{
 	public:
-		static constexpr uint32_t SHADOW_MAP_SIZE = 2048;
-		static constexpr float SHADOW_ORTHO_SIZE = 20.0f;
+		static constexpr uint32_t SHADOW_MAP_SIZE = 4096;
 		static constexpr float SHADOW_DISTANCE = 20.0f;
 
-		VulkanShadowMap(VulkanContext* context, VulkanPipeline* pipeline, Scene* scene)
-			: m_VulkanContext(context), m_VulkanShadowPipeline(pipeline), m_Scene(scene)
+		VulkanShadowMap(VulkanContext* context, VulkanPipeline* pipeline, Scene* scene, Camera* camera)
+			: m_VulkanContext(context), m_VulkanShadowPipeline(pipeline), m_Scene(scene), m_Camera(camera)
 		{
 		}
 		~VulkanShadowMap()
@@ -51,6 +50,7 @@ namespace Clutch
 		VulkanContext* m_VulkanContext;
 		VulkanPipeline* m_VulkanShadowPipeline;
 		Scene* m_Scene;
+		Camera* m_Camera;
 
 		std::vector<VkBuffer> m_UniformBuffers;
 		std::vector<VkDeviceMemory> m_UniformBuffersMemory;

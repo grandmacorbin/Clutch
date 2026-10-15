@@ -14,10 +14,10 @@ namespace Clutch {
 
 	Scene::~Scene() = default;
 
-	SceneObject* Scene::addSceneObject(std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture)
+	SceneObject* Scene::addSceneObject(std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture, bool isEmissive)
 	{
 		VulkanTexture* actualTexture = texture ? texture : m_DefaultTexture.get();
-		m_SceneObjectList.push_back(std::make_unique<SceneObject>(m_VulkanContext, m_VulkanPipeline, std::move(vertices), std::move(indices), transformMatrix, actualTexture));
+		m_SceneObjectList.push_back(std::make_unique<SceneObject>(m_VulkanContext, m_VulkanPipeline, std::move(vertices), std::move(indices), transformMatrix, actualTexture, isEmissive));
 		return m_SceneObjectList.back().get();
 	}
 

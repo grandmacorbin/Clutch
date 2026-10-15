@@ -71,6 +71,14 @@ namespace Clutch {
 
 	void VulkanSwapchain:: recreateSwapchain()
 	{
+		int width = 0, height = 0;
+		glfwGetFramebufferSize(m_Window, &width, &height);
+		while (width == 0 || height == 0)
+		{
+			glfwGetFramebufferSize(m_Window, &width, &height);
+			glfwWaitEvents();
+		}
+
 		vkDeviceWaitIdle(m_VulkanContext->getDevice());
 
 		for(auto& imageView : m_SwapchainImageViews)

@@ -166,6 +166,7 @@ namespace Clutch {
 		m_VulkanShadowMap->update(m_CurrentFrame);
 		m_VulkanUniformBuffer->updateUniformBuffers(m_CurrentFrame);
 		m_VulkanGridPass->update(m_CurrentFrame);
+		m_VulkanSkyboxPass->update(m_CurrentFrame);
 
 		if(vkBeginCommandBuffer(m_CommandBuffers[m_CurrentFrame], &beginInfo) != VK_SUCCESS)
 		{
@@ -241,6 +242,8 @@ namespace Clutch {
 		};
 		vkCmdSetScissor(m_CommandBuffers[m_CurrentFrame], 0, 1, &scissor);
 
+		m_VulkanSkyboxPass->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
+
 		VkDescriptorSet descriptorSet = m_VulkanUniformBuffer->getDescriptorSets()[m_CurrentFrame];
 		vkCmdBindDescriptorSets(m_CommandBuffers[m_CurrentFrame],
 			VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->getPipelineLayout(),
@@ -250,9 +253,14 @@ namespace Clutch {
 
 		for (auto& object : m_Scene->getSceneObjects())
 		{
-			glm::mat4 model = object->getTransformMatrix();
+			struct ObjectPushConstants
+			{
+				glm::mat4 model;
+				float isEmissive;
+			} pushConstants{ object->getTransformMatrix(), object->isEmissive() ? 1.0f : 0.0f };
+
 			vkCmdPushConstants(m_CommandBuffers[m_CurrentFrame], m_VulkanPipeline->getPipelineLayout(),
-				VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &model);
+				VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pushConstants), &pushConstants);
 
 			VkDescriptorSet materialSet = object->getMaterialDescriptorSet();
 			vkCmdBindDescriptorSets(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->getPipelineLayout(),

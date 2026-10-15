@@ -6,16 +6,18 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_vulkan.h"
 #include "Clutch/Camera.h"
+#include "Clutch/Scene.h"
 #include "Clutch/Platform/Vulkan/VulkanContext.h"
 #include "Clutch/Platform/Vulkan/VulkanSwapchain.h"
+#include "Clutch/Platform/Vulkan/VulkanGridPass.h"
 
 namespace Clutch {
 
 	class CLUTCH_API VulkanImGui
 	{
 	public:
-		VulkanImGui(VulkanContext* context, VulkanSwapchain* swapchain, GLFWwindow* window, Camera* camera) 
-			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_Window(window), m_Camera(camera)
+		VulkanImGui(VulkanContext* context, VulkanSwapchain* swapchain, GLFWwindow* window, Camera* camera, Scene* scene, VulkanGridPass* gridPass)
+			: m_VulkanContext(context), m_VulkanSwapchain(swapchain), m_Window(window), m_Camera(camera), m_Scene(scene), m_VulkanGridPass(gridPass)
 		{
 		}
 		~VulkanImGui()
@@ -38,6 +40,8 @@ namespace Clutch {
 		VulkanContext* m_VulkanContext;
 		VulkanSwapchain* m_VulkanSwapchain;
 		Camera* m_Camera;
+		Scene* m_Scene;
+		VulkanGridPass* m_VulkanGridPass;
 	};
 
 }

@@ -82,6 +82,59 @@ namespace Clutch {
 		if (ImGui::SliderFloat("pitch", &pitch, -180.0f, 180.0f))
 			m_Camera->setPitch(pitch);
 
+		ImGui::Separator();
+		ImGui::Text("Render");
+		bool showGrid = m_VulkanGridPass->isEnabled();
+		if (ImGui::Checkbox("Show Grid", &showGrid))
+			m_VulkanGridPass->setEnabled(showGrid);
+
+		ImGui::Separator();
+		ImGui::Text("Sky");
+		glm::vec3 horizon = m_Scene->getHorizonColor();
+		if (ImGui::ColorEdit3("Horizon", glm::value_ptr(horizon)))
+			m_Scene->setSkyColors(horizon, m_Scene->getZenithColor());
+
+		glm::vec3 zenith = m_Scene->getZenithColor();
+		if (ImGui::ColorEdit3("Zenith", glm::value_ptr(zenith)))
+			m_Scene->setSkyColors(m_Scene->getHorizonColor(), zenith);
+
+		float starIntensity = m_Scene->getStarIntensity();
+		if (ImGui::SliderFloat("Stars", &starIntensity, 0.0f, 2.0f))
+			m_Scene->setStarIntensity(starIntensity);
+
+		float starDensity = m_Scene->getStarDensity();
+		if (ImGui::SliderFloat("Star Density", &starDensity, 20.0f, 500.0f))
+			m_Scene->setStarDensity(starDensity);
+
+		ImGui::Separator();
+		ImGui::Text("Lights");
+		int lightIndex = 0;
+		for (const auto& light : m_Scene->getLights())
+		{
+			ImGui::PushID(lightIndex);
+			ImGui::Text("Light %d (%s)", lightIndex, light->type == Clutch::lightType::directional ? "Directional" : "Point");
+
+			if (light->type == Clutch::lightType::directional)
+			{
+				glm::vec3 dir = light->direction;
+				if (ImGui::SliderFloat3("Direction", glm::value_ptr(dir), -1.0f, 1.0f))
+					light->direction = glm::normalize(dir);
+			}
+			else
+			{
+				glm::vec3 lightPos = light->position;
+				if (ImGui::SliderFloat3("Position", glm::value_ptr(lightPos), -10.0f, 10.0f))
+					light->position = lightPos;
+			}
+
+			glm::vec3 color = light->color;
+			if (ImGui::ColorEdit3("Color", glm::value_ptr(color)))
+				light->color = color;
+
+			ImGui::PopID();
+			lightIndex++;
+		}
+
 		ImGui::End();
 
 		ImGui::Render();

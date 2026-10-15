@@ -26,6 +26,9 @@ namespace Clutch {
 		void update(uint32_t currentFrame);
 		void render(VkCommandBuffer commandBuffer, uint32_t currentFrame);
 
+		bool isEnabled() const { return m_Enabled; }
+		void setEnabled(bool enabled) { m_Enabled = enabled; }
+
 	private:
 		struct GridUniformBufferObject
 		{
@@ -41,6 +44,7 @@ namespace Clutch {
 		VulkanContext* m_VulkanContext;
 		VulkanPipeline* m_VulkanGridPipeline;
 		Camera* m_Camera;
+		bool m_Enabled = true;
 
 		std::vector<VkBuffer> m_UniformBuffers;
 		std::vector<VkDeviceMemory> m_UniformBuffersMemory;

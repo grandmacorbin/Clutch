@@ -15,11 +15,14 @@ namespace Clutch {
 		bool hasVertexInput = true;
 		bool hasColorAttachment = true;
 		bool blendEnable = false;
+		bool depthTestEnable = true;
+		bool depthWriteEnable = true;
 		VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT;
 		VkFormat depthFormatOverride = VK_FORMAT_UNDEFINED;
 		std::vector<VkDescriptorSetLayoutBinding> descriptorBindings;
 		std::vector<VkDescriptorSetLayoutBinding> objectDescriptorBindings;
 		uint32_t pushConstantSize = 0;
+		VkShaderStageFlags pushConstantStageFlags = VK_SHADER_STAGE_VERTEX_BIT;
 	};
 
 	class CLUTCH_API VulkanPipeline
