@@ -92,6 +92,11 @@ namespace Clutch {
 				return false;
 			}
 		}
+		else if (!m_Pixels.empty() && m_Pixels.size() == static_cast<size_t>(m_PixelWidth) * m_PixelHeight * 4)
+		{
+			texWidth = static_cast<int>(m_PixelWidth);
+			texHeight = static_cast<int>(m_PixelHeight);
+		}
 		else
 		{
 			texWidth = 1;
@@ -103,7 +108,9 @@ namespace Clutch {
 		}
 
 		VkDeviceSize imageSize = static_cast<VkDeviceSize>(texWidth) * texHeight * 4;
-		const void* pixelData = pixels ? static_cast<const void*>(pixels) : static_cast<const void*>(solidPixel);
+		const void* pixelData = pixels ? static_cast<const void*>(pixels)
+			: (texWidth > 1 || texHeight > 1) ? static_cast<const void*>(m_Pixels.data())
+			: static_cast<const void*>(solidPixel);
 
 		auto [stagingBuffer, stagingBufferMemory] = VulkanMemoryUtils::createBuffer(m_VulkanContext, imageSize,
 			VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);

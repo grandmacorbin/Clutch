@@ -22,6 +22,8 @@ namespace Clutch {
 		SceneObject* addSceneObject(std::vector<Vertex> vertices, std::vector<uint32_t> indices, glm::mat4 transformMatrix, VulkanTexture* texture = nullptr, bool isEmissive = false);
 
 		VulkanTexture* loadTexture(const std::string& filepath);
+		// Texture from pixels generated in code (width * height RGBA8, top row first)
+		VulkanTexture* createTexture(uint32_t width, uint32_t height, std::vector<uint8_t> rgbaPixels);
 
 		// All textures in one list for the shader's texture array: index 0 is the default
 		// white texture, index i + 1 is the i-th loaded texture.

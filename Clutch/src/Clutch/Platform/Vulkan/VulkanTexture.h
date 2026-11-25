@@ -17,6 +17,11 @@ namespace Clutch {
 			: m_VulkanContext(context), m_SolidColor(color)
 		{
 		}
+		// Texture from pixels made in code: width * height RGBA8 values, row by row from the top
+		VulkanTexture(VulkanContext* context, uint32_t width, uint32_t height, std::vector<uint8_t> rgbaPixels)
+			: m_VulkanContext(context), m_PixelWidth(width), m_PixelHeight(height), m_Pixels(std::move(rgbaPixels))
+		{
+		}
 		~VulkanTexture()
 		{
 			destroy();
@@ -37,6 +42,9 @@ namespace Clutch {
 		VulkanContext* m_VulkanContext;
 		std::string m_FilePath;
 		glm::vec4 m_SolidColor = glm::vec4(1.0f);
+		uint32_t m_PixelWidth = 0;
+		uint32_t m_PixelHeight = 0;
+		std::vector<uint8_t> m_Pixels;
 
 		VkCommandPool m_CommandPool = VK_NULL_HANDLE;
 		VkImage m_Image = VK_NULL_HANDLE;

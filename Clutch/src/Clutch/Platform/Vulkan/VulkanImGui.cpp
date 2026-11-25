@@ -64,6 +64,13 @@ namespace Clutch {
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
 
+		// Hidden UI (H key): still run an empty ImGui frame so render() has valid draw data
+		if (!m_UIVisible)
+		{
+			ImGui::Render();
+			return;
+		}
+
 		ImGuiIO& io = ImGui::GetIO();
 		constexpr float panelWidth = 250.0f;
 
@@ -102,7 +109,7 @@ namespace Clutch {
 			m_Scene->setUseRayTracedReflections(rtReflections);
 
 		ImGui::Separator();
-		ImGui::TextWrapped("Click an object to edit it. Drag to move, Shift+drag to move up/down, Esc to deselect.");
+		ImGui::TextWrapped("Click an object to edit it. Drag to move, Shift+drag to move up/down, Esc to deselect, H to hide the UI.");
 
 		ImGui::Separator();
 		ImGui::Text("Sky");
@@ -174,6 +181,8 @@ namespace Clutch {
 		ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
 		ImGui::Begin("Inspector", &open, flags);
 
+		if (!selected->getName().empty())
+			ImGui::Text("%s", selected->getName().c_str());
 		ImGui::Text("Object #%d%s", m_Scene->getSceneObjectIndex(selected), selected->isEmissive() ? " (emissive)" : "");
 
 		bool visible = selected->isVisible();

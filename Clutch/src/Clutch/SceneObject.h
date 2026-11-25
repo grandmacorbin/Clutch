@@ -3,6 +3,7 @@
 #include "Clutch/Vertex.h"
 #include "Clutch/Material.h"
 #include "glm/glm.hpp"
+#include <string>
 
 
 struct VkDescriptorSet_T;
@@ -41,6 +42,10 @@ namespace Clutch {
 		void setVisible(bool visible) { m_Visible = visible; }
 
 		// Non-pickable objects (e.g. a floor) are ignored by mouse clicks, so clicking the ground deselects
+		// Display name (e.g. the object's name in Blender), shown in the Inspector
+		const std::string& getName() const { return m_Name; }
+		void setName(const std::string& name) { m_Name = name; }
+
 		bool isPickable() const { return m_Pickable; }
 		void setPickable(bool pickable) { m_Pickable = pickable; }
 
@@ -74,6 +79,7 @@ namespace Clutch {
 		glm::vec3 m_BoundsMax = glm::vec3(0.0f);
 		bool m_Visible = true;
 		bool m_Pickable = true;
+		std::string m_Name;
 		bool m_IsEmissive;
 		std::unique_ptr<VulkanMaterial> m_Material;
 		Material m_MaterialProperties;

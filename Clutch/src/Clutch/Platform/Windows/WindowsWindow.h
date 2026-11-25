@@ -27,6 +27,9 @@ namespace Clutch {
 		Camera* GetCamera() const override;
 		Scene* GetScene() const override;
 		bool IsUICapturingMouse() const override { return m_VulkanImGui && m_VulkanImGui->wantsMouse(); }
+		void SetGridVisible(bool visible) override { if (m_VulkanGridPass) m_VulkanGridPass->setEnabled(visible); }
+		bool IsUIVisible() const override { return m_VulkanImGui && m_VulkanImGui->isUIVisible(); }
+		void SetUIVisible(bool visible) override { if (m_VulkanImGui) m_VulkanImGui->setUIVisible(visible); }
 
 		void OnUpdate() override;
 

@@ -56,6 +56,7 @@ project "Clutch"
         "%{prj.name}/vendor/imgui/backends",
         "%{prj.name}/vendor/TinyObjLoader/",
         "%{prj.name}/vendor/stb",
+        "%{prj.name}/vendor/cgltf",
         "%{IncludeDir.GLFW}",
         "%{IncludeDir.VulkanSDK}"
     }

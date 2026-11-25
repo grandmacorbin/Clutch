@@ -13,6 +13,7 @@
 //   Left-drag           slide the object across the ground at its current height
 //   Shift + left-drag   move the object straight up/down
 //   Esc                 deselect
+//   H                   hide/show all UI panels (clean screenshots)
 // Everything else (transform numbers, material, visibility) is in the Inspector panel.
 class EditorLayer : public Clutch::Layer
 {

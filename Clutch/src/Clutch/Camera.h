@@ -31,6 +31,10 @@ namespace Clutch {
 
 		void setAspectRatio(float aspectRatio) { m_AspectRatio = aspectRatio; recalculateProjectionMatrix(); }
 
+		// Vertical field of view in degrees
+		void setFov(float fovDegrees) { m_Fov = fovDegrees; recalculateProjectionMatrix(); }
+		float getFov() const { return m_Fov; }
+
 		const glm::vec3 getPosition() const { return m_Position; }
 
 		const float getYaw() const { return m_Yaw; }

@@ -8,6 +8,7 @@ namespace Clutch::Key {
 		A = GLFW_KEY_A,
 		S = GLFW_KEY_S,
 		D = GLFW_KEY_D,
+		H = GLFW_KEY_H,
 		SPACE = GLFW_KEY_SPACE,
 		CTRL = GLFW_KEY_LEFT_CONTROL,
 		SHIFT = GLFW_KEY_LEFT_SHIFT,

@@ -35,7 +35,11 @@ namespace Clutch {
 
 		bool wantsMouse() const;
 
+		bool isUIVisible() const { return m_UIVisible; }
+		void setUIVisible(bool visible) { m_UIVisible = visible; }
+
 	private:
+		bool m_UIVisible = true;
 		static void checkVkResult(VkResult err);
 		void drawInspector();
 

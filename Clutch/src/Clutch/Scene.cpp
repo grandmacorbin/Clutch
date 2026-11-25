@@ -83,6 +83,14 @@ namespace Clutch {
 		return m_Textures.back().get();
 	}
 
+	VulkanTexture* Scene::createTexture(uint32_t width, uint32_t height, std::vector<uint8_t> rgbaPixels)
+	{
+		auto texture = std::make_unique<VulkanTexture>(m_VulkanContext, width, height, std::move(rgbaPixels));
+		texture->init();
+		m_Textures.push_back(std::move(texture));
+		return m_Textures.back().get();
+	}
+
 	Light* Scene::addPointLight(glm::vec3 pos, glm::vec3 color)
 	{
 		auto light = std::make_unique<Light>(lightType::point, pos, glm::vec3(0.0f), color);

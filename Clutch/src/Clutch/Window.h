@@ -36,6 +36,13 @@ namespace Clutch {
 		// True while the mouse is over (or dragging) an ImGui window, so clicks shouldn't reach the scene
 		virtual bool IsUICapturingMouse() const = 0;
 
+		// Shows/hides the editor ground grid (same as the "Show Grid" checkbox)
+		virtual void SetGridVisible(bool visible) = 0;
+
+		// Shows/hides all ImGui panels, e.g. for taking a clean screenshot
+		virtual bool IsUIVisible() const = 0;
+		virtual void SetUIVisible(bool visible) = 0;
+
 		virtual void OnUpdate() = 0;
 
 		virtual unsigned int GetWidth() const = 0;

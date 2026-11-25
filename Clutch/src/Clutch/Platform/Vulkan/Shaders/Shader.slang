@@ -58,9 +58,11 @@ Sampler2D diffuseTexture;
 // Must match VulkanTLAS::GLASS_MASK
 #define GLASS_MASK 0x04
 #define ALL_MASK 0xFF
+// Must match VulkanTLAS::EMISSIVE_MASK. Opaque + emissive = everything except glass.
+#define NON_GLASS_MASK 0x03
 
 // How many glass surfaces a refracted ray may pass through (a sphere is 2: in and out)
-#define MAX_GLASS_BOUNCES 6
+#define MAX_GLASS_BOUNCES 12
 // How much light a glass object lets through to the shadow behind it
 #define GLASS_SHADOW_TRANSMITTANCE 0.75
 
@@ -238,14 +240,16 @@ struct SurfaceHit
 {
 	bool hit;
 	float3 position;
-	float3 normal;     // interpolated vertex normal in world space, NOT flipped (points out of a sphere)
+	float3 normal;          // interpolated vertex normal in world space, NOT flipped (points out of a sphere)
+	float3 geometricNormal; // the triangle's true face normal, on the same side as `normal`
 	float3 albedo;     // texture * baseColor
 	ObjectData object;
 };
 
 
-// Finds the closest surface along a ray and gathers its position, normal and color
-SurfaceHit TraceClosest(float3 origin, float3 direction)
+// Finds the closest surface along a ray and gathers its position, normal and color.
+// mask picks which instances can be hit (see the *_MASK defines).
+SurfaceHit TraceClosest(float3 origin, float3 direction, uint mask)
 {
 	SurfaceHit result;
 	result.hit = false;
@@ -258,7 +262,7 @@ SurfaceHit TraceClosest(float3 origin, float3 direction)
 
 	// Need the *closest* hit here (not just any hit), so let Proceed() run to completion
 	RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> query;
-	query.TraceRayInline(sceneTLAS, RAY_FLAG_NONE, ALL_MASK, ray);
+	query.TraceRayInline(sceneTLAS, RAY_FLAG_NONE, mask, ray);
 	while (query.Proceed()) {}
 
 	if (query.CommittedStatus() != COMMITTED_TRIANGLE_HIT)
@@ -294,7 +298,17 @@ SurfaceHit TraceClosest(float3 origin, float3 direction)
 	result.position = origin + direction * query.CommittedRayT();
 	// Object -> world for normals is the inverse transpose of the object's transform.
 	// mul(n, worldToObject) is exactly that (row vector times the inverse).
-	result.normal = normalize(mul(objectNormal, (float3x3)query.CommittedWorldToObject3x4()));
+	float3x3 worldToObject = (float3x3)query.CommittedWorldToObject3x4();
+	result.normal = normalize(mul(objectNormal, worldToObject));
+
+	// The flat face normal from the triangle's corners. Smoothed normals can tilt to the "wrong"
+	// side of the real surface near edges, so anything that decides which side of the surface
+	// a ray is on (entering/exiting, where to start the next ray) uses this one instead.
+	float3 p0 = float3(vertices[i0 * VERTEX_STRIDE_FLOATS], vertices[i0 * VERTEX_STRIDE_FLOATS + 1], vertices[i0 * VERTEX_STRIDE_FLOATS + 2]);
+	float3 p1 = float3(vertices[i1 * VERTEX_STRIDE_FLOATS], vertices[i1 * VERTEX_STRIDE_FLOATS + 1], vertices[i1 * VERTEX_STRIDE_FLOATS + 2]);
+	float3 p2 = float3(vertices[i2 * VERTEX_STRIDE_FLOATS], vertices[i2 * VERTEX_STRIDE_FLOATS + 1], vertices[i2 * VERTEX_STRIDE_FLOATS + 2]);
+	float3 geometric = normalize(mul(cross(p1 - p0, p2 - p0), worldToObject));
+	result.geometricNormal = dot(geometric, result.normal) < 0.0 ? -geometric : geometric;
 	result.albedo = texColor * hitObject.baseColor.rgb;
 	result.object = hitObject;
 	return result;
@@ -327,9 +341,10 @@ float3 TraceThroughGlass(SurfaceHit hit, float3 direction)
 		if (hit.object.transmission < 0.5)
 			return throughput * ShadeHitOpaque(hit, direction);
 
-		// Entering if the ray goes against the outward normal, exiting if it goes with it
-		bool entering = dot(hit.normal, direction) < 0.0;
+		// Entering if the ray goes against the outward face, exiting if it goes with it
+		bool entering = dot(hit.geometricNormal, direction) < 0.0;
 		float3 facingNormal = entering ? hit.normal : -hit.normal;
+		float3 facingGeometric = entering ? hit.geometricNormal : -hit.geometricNormal;
 		// eta = n_from / n_to: air -> glass is 1/ior, glass -> air is ior
 		float eta = entering ? 1.0 / hit.object.ior : hit.object.ior;
 
@@ -344,22 +359,29 @@ float3 TraceThroughGlass(SurfaceHit hit, float3 direction)
 			throughput *= hit.albedo;
 
 		// Start the next ray just past the surface, on the side it's heading to
-		float3 side = dot(newDirection, facingNormal) < 0.0 ? -facingNormal : facingNormal;
+		float3 side = dot(newDirection, facingGeometric) < 0.0 ? -facingGeometric : facingGeometric;
 		float3 origin = hit.position + side * 0.002;
 
 		direction = newDirection;
-		hit = TraceClosest(origin, direction);
+		hit = TraceClosest(origin, direction, ALL_MASK);
+
+		// Out of bounces (looking through many pieces, or stuck bouncing inside one):
+		// look straight through any remaining glass to the first solid surface
+		if (bounce == MAX_GLASS_BOUNCES - 1 && hit.hit && hit.object.transmission > 0.5)
+			hit = TraceClosest(origin, direction, NON_GLASS_MASK);
 	}
 
-	// Ran out of bounces (ray stuck bouncing inside): treat what's beyond as sky
-	return throughput * SkyColor(direction);
+	if (!hit.hit)
+		return throughput * SkyColor(direction);
+	return throughput * ShadeHitOpaque(hit, direction);
 }
 
 
 // Traces one reflection ray and returns the color it sees.
-float3 TraceReflection(float3 worldPos, float3 normal, float3 direction)
+// offsetNormal: which side of the surface to start on (the face normal pointing toward the viewer)
+float3 TraceReflection(float3 worldPos, float3 offsetNormal, float3 direction)
 {
-	SurfaceHit hit = TraceClosest(worldPos + normal * 0.01, direction);
+	SurfaceHit hit = TraceClosest(worldPos + offsetNormal * 0.01, direction, ALL_MASK);
 	if (!hit.hit)
 		return SkyColor(direction);
 
@@ -373,7 +395,7 @@ float3 TraceReflection(float3 worldPos, float3 normal, float3 direction)
 
 // What a glass surface looks like from the camera: a Fresnel mix of the refracted view through it
 // and the reflection off it, plus the lights' highlights.
-float3 ShadeGlass(float3 worldPos, float3 normal, float3 viewDir, float3 albedo, ObjectData self)
+float3 ShadeGlass(float3 worldPos, float3 normal, float3 geometricNormal, float3 viewDir, float3 albedo, ObjectData self)
 {
 	float3 incoming = -viewDir;
 
@@ -385,10 +407,12 @@ float3 ShadeGlass(float3 worldPos, float3 normal, float3 viewDir, float3 albedo,
 
 	// Bend into the glass and follow the ray out the other side
 	float3 refractDir = refract(incoming, normal, 1.0 / self.ior);
-	SurfaceHit inside = TraceClosest(worldPos - normal * 0.002, refractDir);
+	// geometricNormal faces the camera, so the inside of the glass is behind it
+	float3 side = dot(refractDir, geometricNormal) < 0.0 ? -geometricNormal : geometricNormal;
+	SurfaceHit inside = TraceClosest(worldPos + side * 0.002, refractDir, ALL_MASK);
 	float3 refracted = TraceThroughGlass(inside, refractDir) * albedo;
 
-	float3 reflected = TraceReflection(worldPos, normal, reflect(incoming, normal));
+	float3 reflected = TraceReflection(worldPos, geometricNormal, reflect(incoming, normal));
 
 	// albedo 0 makes ShadeDirect return only the specular highlights
 	float3 highlights = ShadeDirect(worldPos, normal, viewDir, float3(0.0), 0.0, self.roughness);
@@ -419,6 +443,12 @@ float4 fragMain(VSOutput vertIn) : SV_Target
 	if (dot(normal, viewDir) < 0.0)
 		normal = -normal;
 
+	// This triangle's flat face normal (from screen-space derivatives of the position), facing the camera.
+	// Used to start secondary rays on the correct side of the surface.
+	float3 geometricNormal = normalize(cross(ddx(vertIn.worldPos), ddy(vertIn.worldPos)));
+	if (dot(geometricNormal, viewDir) < 0.0)
+		geometricNormal = -geometricNormal;
+
 	if (pushConstants.isEmissive > 0.5)
 	{
 		float3 emissiveColor = vertIn.color * albedo * 2.0;
@@ -446,14 +476,14 @@ float4 fragMain(VSOutput vertIn) : SV_Target
 		if (self.transmission < 1.0 && max(reflectionWeight.r, max(reflectionWeight.g, reflectionWeight.b)) > 0.01)
 		{
 			float3 reflectDir = reflect(-viewDir, normal);
-			float3 reflection = TraceReflection(vertIn.worldPos, normal, reflectDir);
+			float3 reflection = TraceReflection(vertIn.worldPos, geometricNormal, reflectDir);
 			color = lerp(color, reflection, reflectionWeight);
 		}
 
 		// Glass: blend toward the see-through look by the transmission slider
 		if (self.transmission > 0.0)
 		{
-			float3 glass = ShadeGlass(vertIn.worldPos, normal, viewDir, albedo, self);
+			float3 glass = ShadeGlass(vertIn.worldPos, normal, geometricNormal, viewDir, albedo, self);
 			color = lerp(color, glass, self.transmission);
 		}
 	}

@@ -69,6 +69,13 @@ bool EditorLayer::OnMouseMoved(Clutch::MouseMovedEvent& e)
 
 bool EditorLayer::OnKeyPressed(Clutch::KeyPressedEvent& e)
 {
+	// H: hide/show all UI panels (for screenshots). Ignore key repeat so holding H doesn't flicker.
+	if (e.GetKeyCode() == Clutch::Key::H && e.GetRepeatCount() == 0)
+	{
+		Clutch::Window& window = Clutch::Application::Get().GetWindow();
+		window.SetUIVisible(!window.IsUIVisible());
+	}
+
 	if (e.GetKeyCode() == Clutch::Key::ESCAPE)
 	{
 		Clutch::Application::Get().GetWindow().GetScene()->setSelectedObject(nullptr);
