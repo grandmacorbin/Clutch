@@ -5,6 +5,15 @@
 
 namespace Clutch {
 	class VulkanContext;
+
+	// Anti-aliasing applied by the post-process pass (see VulkanPostProcess)
+	enum class AntiAliasing : int
+	{
+		Off = 0,
+		FXAA = 1,   // cheap edge blur on the final image
+		SSAA2x = 2, // render at 2x width/height, average 4 samples per pixel
+		SSAA3x = 3, // render at 3x width/height, average 9 samples per pixel
+	};
 	class VulkanPipeline;
 	class VulkanTexture;
 
@@ -61,6 +70,9 @@ namespace Clutch {
 		void setUseRayTracedShadows(bool enabled) { m_UseRayTracedShadows = enabled; }
 		bool getUseRayTracedShadows() const { return m_UseRayTracedShadows; }
 
+		AntiAliasing getAntiAliasing() const { return m_AntiAliasing; }
+		void setAntiAliasing(AntiAliasing mode) { m_AntiAliasing = mode; }
+
 		void setUseRayTracedReflections(bool enabled) { m_UseRayTracedReflections = enabled; }
 		bool getUseRayTracedReflections() const { return m_UseRayTracedReflections; }
 
@@ -78,6 +90,7 @@ namespace Clutch {
 		bool m_UseRayTracedShadows = true;
 		SceneObject* m_SelectedObject = nullptr;
 		bool m_UseRayTracedReflections = true;
+		AntiAliasing m_AntiAliasing = AntiAliasing::FXAA;
 
 	};
 

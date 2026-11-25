@@ -171,6 +171,31 @@ namespace Clutch {
 		m_VulkanSkyboxPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), skyboxConfig);
 		m_VulkanSkyboxPipeline->Init();
 
+		// Final full-screen pass: copies the offscreen scene image to the window with anti-aliasing
+		VulkanPipelineConfig postProcessConfig = {
+			.shaderPath = "../Clutch/shaders/PostProcess.spv",
+			.hasVertexInput = false,
+			.blendEnable = false,
+			.depthTestEnable = false,
+			.depthWriteEnable = false,
+			.cullMode = VK_CULL_MODE_NONE,
+			.descriptorBindings = {
+				VkDescriptorSetLayoutBinding {
+					.binding = 0,
+					.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				}
+			},
+			.pushConstantSize = sizeof(int) * 2 + sizeof(float) * 2,
+			.pushConstantStageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+		};
+		m_VulkanPostProcessPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), postProcessConfig);
+		m_VulkanPostProcessPipeline->Init();
+
+		m_VulkanPostProcess = std::make_unique<VulkanPostProcess>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPostProcessPipeline.get());
+		m_VulkanPostProcess->init();
+
 		m_Scene = std::make_unique<Scene>(m_VulkanContext, m_VulkanPipeline.get());
 
 		m_Camera = std::make_unique<Camera>();
@@ -282,7 +307,7 @@ namespace Clutch {
 		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window, m_Camera.get(), m_Scene.get(), m_VulkanGridPass.get());
 		m_VulkanImGui->init();
 
-		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_Scene.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get(), m_VulkanShadowMap.get(), m_VulkanSkyboxPass.get(), m_VulkanTLAS.get());
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_Scene.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get(), m_VulkanShadowMap.get(), m_VulkanSkyboxPass.get(), m_VulkanTLAS.get(), m_VulkanPostProcess.get());
 		m_VulkanRenderer->Init();
 	}
 
@@ -290,6 +315,10 @@ namespace Clutch {
 	{
 		CT_INFO("Destroying Vulkan Renderer");
 		m_VulkanRenderer.reset();
+
+		CT_INFO("Destroying Post Process");
+		m_VulkanPostProcess.reset();
+		m_VulkanPostProcessPipeline.reset();
 
 		CT_INFO("Destorying Vulkan Grid Pass");
 		m_VulkanGridPass.reset();

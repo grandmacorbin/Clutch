@@ -108,6 +108,15 @@ namespace Clutch {
 		if (ImGui::Checkbox("Ray Traced Reflections", &rtReflections))
 			m_Scene->setUseRayTracedReflections(rtReflections);
 
+		// Anti-aliasing (SSAA traces every ray several times per pixel, so it costs 4x / 9x).
+		// Label on its own line: the panel is too narrow for it next to the dropdown.
+		ImGui::Text("Anti-aliasing");
+		const char* aaModes[] = { "Off", "FXAA", "SSAA 2x (4 samples)", "SSAA 3x (9 samples)" };
+		int aaMode = static_cast<int>(m_Scene->getAntiAliasing());
+		ImGui::SetNextItemWidth(-1.0f);
+		if (ImGui::Combo("##AntiAliasing", &aaMode, aaModes, IM_ARRAYSIZE(aaModes)))
+			m_Scene->setAntiAliasing(static_cast<AntiAliasing>(aaMode));
+
 		ImGui::Separator();
 		ImGui::TextWrapped("Click an object to edit it. Drag to move, Shift+drag to move up/down, Esc to deselect, H to hide the UI.");
 

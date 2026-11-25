@@ -247,6 +247,8 @@ void ChessLayer::OnAttach()
 	Clutch::Window& window = Clutch::Application::Get().GetWindow();
 	Clutch::Scene* scene = window.GetScene();
 	window.SetGridVisible(false);
+	// Glass edges and refractions need real supersampling to look clean
+	scene->setAntiAliasing(Clutch::AntiAliasing::SSAA2x);
 
 	// Dark night sky (only seen through the open sides of the room and in reflections)
 	scene->setSkyColors(glm::vec3(0.03f, 0.03f, 0.05f), glm::vec3(0.01f, 0.01f, 0.02f));

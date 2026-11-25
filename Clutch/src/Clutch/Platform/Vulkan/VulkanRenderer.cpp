@@ -168,6 +168,9 @@ namespace Clutch {
 		m_VulkanGridPass->update(m_CurrentFrame);
 		m_VulkanSkyboxPass->update(m_CurrentFrame);
 
+		// Resizes the offscreen images if the window or the anti-aliasing mode changed
+		m_VulkanPostProcess->prepare(m_Scene->getAntiAliasing());
+
 		if(vkBeginCommandBuffer(m_CommandBuffers[m_CurrentFrame], &beginInfo) != VK_SUCCESS)
 		{
 			CT_ERROR("Failed to begin recording command buffer");
@@ -178,71 +181,75 @@ namespace Clutch {
 
 		m_VulkanShadowMap->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
-		transitionImageLayout(imageIndex,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-			{},
-			VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT);
+		VkCommandBuffer cmd = m_CommandBuffers[m_CurrentFrame];
+		VkClearValue clearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+		VkClearValue clearDepth = { 1.0f, 0 };
 
-		VkImage depthImage = m_VulkanSwapchain->getDepthImage();
-		VulkanMemoryUtils::transitionImageLayout(m_CommandBuffers[m_CurrentFrame], depthImage,
+		// ---------------------------------------------------------------- scene pass (offscreen)
+		// The scene is drawn into the post-process image (window size, or larger for supersampling)
+		VkExtent2D sceneExtent = m_VulkanPostProcess->getExtent();
+
+		// The previous frame's post pass may still be reading this image, so wait for its fragment
+		// shader before overwriting it
+		VulkanMemoryUtils::transitionImageLayout(cmd, m_VulkanPostProcess->getColorImage(),
+			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT,
+			{}, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+			VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT);
+
+		VulkanMemoryUtils::transitionImageLayout(cmd, m_VulkanPostProcess->getDepthImage(),
 			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT,
 			VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
 			VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
 			VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT);
 
-		VkClearValue clearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
-		VkClearValue clearDepth = { 1.0f, 0 };
-
-		VkImageView depthImageView = m_VulkanSwapchain->getDepthImageView();
-		VkRenderingAttachmentInfo depthAttachmentInfo{
+		VkRenderingAttachmentInfo sceneDepthAttachment{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-			.imageView = depthImageView,
+			.imageView = m_VulkanPostProcess->getDepthImageView(),
 			.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
 			.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
 			.clearValue = clearDepth
 		};
 
-		VkRenderingAttachmentInfo attachmentInfo{
+		VkRenderingAttachmentInfo sceneColorAttachment{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-			.imageView = m_VulkanSwapchain->getImageViews()[imageIndex],
+			.imageView = m_VulkanPostProcess->getColorImageView(),
 			.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp = VK_ATTACHMENT_STORE_OP_STORE,
 			.clearValue = clearColor,
 		};
 
-		VkRenderingInfo renderingInfo{
+		VkRenderingInfo sceneRenderingInfo{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-			.renderArea = { .offset = {0, 0}, .extent = m_VulkanSwapchain->getExtent() },
+			.renderArea = { .offset = {0, 0}, .extent = sceneExtent },
 			.layerCount = 1,
 			.colorAttachmentCount = 1,
-			.pColorAttachments = &attachmentInfo,
-			.pDepthAttachment = &depthAttachmentInfo
+			.pColorAttachments = &sceneColorAttachment,
+			.pDepthAttachment = &sceneDepthAttachment
 		};
 
-		vkCmdBeginRendering(m_CommandBuffers[m_CurrentFrame], &renderingInfo);
+		vkCmdBeginRendering(cmd, &sceneRenderingInfo);
 
+		// Builds this frame's UI (CPU only, nothing is drawn yet). Done before the scene draws because
+		// the Inspector can change objects.
 		m_VulkanImGui->newFrame();
 
 		VkViewport viewport{
 			.x = 0.0f,
 			.y = 0.0f,
-			.width = static_cast<float>(m_VulkanSwapchain->getExtent().width),
-			.height = static_cast<float>(m_VulkanSwapchain->getExtent().height),
+			.width = static_cast<float>(sceneExtent.width),
+			.height = static_cast<float>(sceneExtent.height),
 			.minDepth = 0.0f,
 			.maxDepth = 1.0f
 		};
-		vkCmdSetViewport(m_CommandBuffers[m_CurrentFrame], 0, 1, &viewport);
+		vkCmdSetViewport(cmd, 0, 1, &viewport);
 
 		VkRect2D scissor{
 			.offset = {0, 0},
-			.extent = m_VulkanSwapchain->getExtent()
+			.extent = sceneExtent
 		};
-		vkCmdSetScissor(m_CommandBuffers[m_CurrentFrame], 0, 1, &scissor);
+		vkCmdSetScissor(cmd, 0, 1, &scissor);
 
 		m_VulkanSkyboxPass->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
@@ -289,9 +296,77 @@ namespace Clutch {
 		
 		m_VulkanGridPass->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
-		m_VulkanImGui->render(m_CommandBuffers[m_CurrentFrame]);
+		vkCmdEndRendering(cmd);
 
-		vkCmdEndRendering(m_CommandBuffers[m_CurrentFrame]);
+		// The post pass reads what the scene pass wrote
+		VulkanMemoryUtils::transitionImageLayout(cmd, m_VulkanPostProcess->getColorImage(),
+			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT,
+			VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
+			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT);
+
+		// ---------------------------------------------------------------- final pass (swapchain)
+		// Anti-aliased copy of the scene, then the UI on top at native resolution
+		transitionImageLayout(imageIndex,
+			VK_IMAGE_LAYOUT_UNDEFINED,
+			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			{},
+			VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+			VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT);
+
+		// ImGui's pipeline was built with a depth format, so this pass keeps a (cleared, unused) depth attachment
+		VulkanMemoryUtils::transitionImageLayout(cmd, m_VulkanSwapchain->getDepthImage(),
+			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT,
+			VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+			VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT);
+
+		VkRenderingAttachmentInfo finalDepthAttachment{
+			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+			.imageView = m_VulkanSwapchain->getDepthImageView(),
+			.imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+			.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.clearValue = clearDepth
+		};
+
+		VkRenderingAttachmentInfo finalColorAttachment{
+			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+			.imageView = m_VulkanSwapchain->getImageViews()[imageIndex],
+			.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, // every pixel gets overwritten by the full-screen triangle
+			.storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+		};
+
+		VkExtent2D windowExtent = m_VulkanSwapchain->getExtent();
+		VkRenderingInfo finalRenderingInfo{
+			.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+			.renderArea = { .offset = {0, 0}, .extent = windowExtent },
+			.layerCount = 1,
+			.colorAttachmentCount = 1,
+			.pColorAttachments = &finalColorAttachment,
+			.pDepthAttachment = &finalDepthAttachment
+		};
+
+		vkCmdBeginRendering(cmd, &finalRenderingInfo);
+
+		VkViewport windowViewport{
+			.x = 0.0f,
+			.y = 0.0f,
+			.width = static_cast<float>(windowExtent.width),
+			.height = static_cast<float>(windowExtent.height),
+			.minDepth = 0.0f,
+			.maxDepth = 1.0f
+		};
+		vkCmdSetViewport(cmd, 0, 1, &windowViewport);
+		VkRect2D windowScissor{ .offset = {0, 0}, .extent = windowExtent };
+		vkCmdSetScissor(cmd, 0, 1, &windowScissor);
+
+		m_VulkanPostProcess->render(cmd);
+
+		m_VulkanImGui->render(cmd);
+
+		vkCmdEndRendering(cmd);
 
 		transitionImageLayout(imageIndex,
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
