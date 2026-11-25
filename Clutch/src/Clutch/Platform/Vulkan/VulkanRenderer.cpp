@@ -174,6 +174,8 @@ namespace Clutch {
 			return;
 		}
 
+		m_VulkanTLAS->build(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
+
 		m_VulkanShadowMap->render(m_CommandBuffers[m_CurrentFrame], m_CurrentFrame);
 
 		transitionImageLayout(imageIndex,
@@ -251,13 +253,17 @@ namespace Clutch {
 
 		vkCmdBindPipeline(m_CommandBuffers[m_CurrentFrame], VK_PIPELINE_BIND_POINT_GRAPHICS, m_VulkanPipeline->GetPipeline());
 
-		for (auto& object : m_Scene->getSceneObjects())
+		const auto& sceneObjects = m_Scene->getSceneObjects();
+		for (uint32_t objectIndex = 0; objectIndex < sceneObjects.size(); objectIndex++)
 		{
+			const auto& object = sceneObjects[objectIndex];
 			struct ObjectPushConstants
 			{
 				glm::mat4 model;
 				float isEmissive;
-			} pushConstants{ object->getTransformMatrix(), object->isEmissive() ? 1.0f : 0.0f };
+				uint32_t objectIndex; // index into the object data buffer (material lookup)
+			} pushConstants{ object->getTransformMatrix(), object->isEmissive() ? 1.0f : 0.0f,
+				std::min(objectIndex, VulkanTLAS::MAX_INSTANCES - 1) };
 
 			vkCmdPushConstants(m_CommandBuffers[m_CurrentFrame], m_VulkanPipeline->getPipelineLayout(),
 				VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pushConstants), &pushConstants);

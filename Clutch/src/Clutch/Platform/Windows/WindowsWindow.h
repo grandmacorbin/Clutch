@@ -53,6 +53,7 @@ namespace Clutch {
 		std::unique_ptr<VulkanGridPass> m_VulkanGridPass;
 		std::unique_ptr<VulkanShadowMap> m_VulkanShadowMap;
 		std::unique_ptr<VulkanSkyboxPass> m_VulkanSkyboxPass;
+		std::unique_ptr<VulkanTLAS> m_VulkanTLAS;
 		std::unique_ptr<VulkanRenderer> m_VulkanRenderer;
 		
 

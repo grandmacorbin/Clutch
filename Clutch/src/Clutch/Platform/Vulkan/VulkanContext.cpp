@@ -219,6 +219,8 @@ namespace Clutch {
 		VkPhysicalDeviceVulkan12Features vulkan12Features = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
 			.pNext = &vulkan13Features,
+			// Each pixel's reflection can hit a different object, so the texture array index varies per pixel
+			.shaderSampledImageArrayNonUniformIndexing = VK_TRUE,
 			.bufferDeviceAddress = VK_TRUE,
 		};
 
@@ -231,6 +233,8 @@ namespace Clutch {
 		VkPhysicalDeviceFeatures2 features2 = {
 			.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
 			.pNext = &vulkan11Features,
+			// Needed for 64-bit buffer addresses in shaders (reading vertex data of reflection hits)
+			.features = {.shaderInt64 = VK_TRUE },
 		};
 
 		VkDeviceCreateInfo deviceCreateInfo{
@@ -318,8 +322,10 @@ namespace Clutch {
 
 		vkGetPhysicalDeviceFeatures2(physicalDevice, &features2);
 
-		bool supportsRequiredFeatures = vulkan11Features.shaderDrawParameters &&
+		bool supportsRequiredFeatures = features2.features.shaderInt64 &&
+			vulkan11Features.shaderDrawParameters &&
 			vulkan12Features.bufferDeviceAddress &&
+			vulkan12Features.shaderSampledImageArrayNonUniformIndexing &&
 			vulkan13Features.dynamicRendering &&
 			extendedDynamicStateFeatures.extendedDynamicState &&
 			rayQueryFeatures.rayQuery &&

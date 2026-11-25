@@ -18,7 +18,29 @@ namespace Clutch {
 	{
 		VulkanTexture* actualTexture = texture ? texture : m_DefaultTexture.get();
 		m_SceneObjectList.push_back(std::make_unique<SceneObject>(m_VulkanContext, m_VulkanPipeline, std::move(vertices), std::move(indices), transformMatrix, actualTexture, isEmissive));
-		return m_SceneObjectList.back().get();
+		SceneObject* object = m_SceneObjectList.back().get();
+
+		// Remember which slot of the texture array this object uses (0 = default, also the fallback
+		// for a texture the scene doesn't own)
+		uint32_t textureIndex = 0;
+		for (uint32_t i = 0; i < m_Textures.size(); i++)
+		{
+			if (m_Textures[i].get() == actualTexture)
+			{
+				textureIndex = i + 1;
+				break;
+			}
+		}
+		object->setTextureIndex(textureIndex);
+
+		return object;
+	}
+
+	VulkanTexture* Scene::getTexture(uint32_t index) const
+	{
+		if (index == 0 || index > m_Textures.size())
+			return m_DefaultTexture.get();
+		return m_Textures[index - 1].get();
 	}
 
 	VulkanTexture* Scene::loadTexture(const std::string& filepath)

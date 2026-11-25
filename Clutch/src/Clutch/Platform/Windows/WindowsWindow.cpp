@@ -75,6 +75,24 @@ namespace Clutch {
 					.descriptorCount = 1,
 					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
 				},
+				VkDescriptorSetLayoutBinding{
+					.binding = 2,
+					.descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				},
+				VkDescriptorSetLayoutBinding{
+					.binding = 3,
+					.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+					.descriptorCount = 1,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				},
+				VkDescriptorSetLayoutBinding{
+					.binding = 4,
+					.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+					.descriptorCount = MAX_TEXTURES,
+					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
+				},
 			},
 			.objectDescriptorBindings = {
 				VkDescriptorSetLayoutBinding{
@@ -84,7 +102,7 @@ namespace Clutch {
 					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
 				},
 			},
-			.pushConstantSize = sizeof(glm::mat4) + sizeof(float),
+			.pushConstantSize = sizeof(glm::mat4) + sizeof(float) + sizeof(uint32_t),
 			.pushConstantStageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT
 		};
 		m_VulkanPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), objectConfig);
@@ -165,7 +183,10 @@ namespace Clutch {
 		m_VulkanSkyboxPass = std::make_unique<VulkanSkyboxPass>(m_VulkanContext, m_VulkanSkyboxPipeline.get(), m_Camera.get(), m_Scene.get());
 		m_VulkanSkyboxPass->init();
 
-		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_Camera.get(), m_Scene.get(), m_VulkanShadowMap.get());
+		m_VulkanTLAS = std::make_unique<VulkanTLAS>(m_VulkanContext, m_Scene.get());
+		m_VulkanTLAS->init();
+
+		m_VulkanUniformBuffer = std::make_unique<VulkanUniformBuffer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanPipeline.get(), m_Camera.get(), m_Scene.get(), m_VulkanShadowMap.get(), m_VulkanTLAS.get());
 		m_VulkanUniformBuffer->init();
 
 
@@ -261,7 +282,7 @@ namespace Clutch {
 		m_VulkanImGui = std::make_unique<VulkanImGui>(m_VulkanContext, m_VulkanSwapchain.get(), m_Window, m_Camera.get(), m_Scene.get(), m_VulkanGridPass.get());
 		m_VulkanImGui->init();
 
-		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_Scene.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get(), m_VulkanShadowMap.get(), m_VulkanSkyboxPass.get());
+		m_VulkanRenderer = std::make_unique<VulkanRenderer>(m_VulkanContext, m_VulkanSwapchain.get(), m_VulkanImGui.get(), m_VulkanPipeline.get(), m_Scene.get(), m_VulkanUniformBuffer.get(), m_VulkanGridPass.get(), m_VulkanShadowMap.get(), m_VulkanSkyboxPass.get(), m_VulkanTLAS.get());
 		m_VulkanRenderer->Init();
 	}
 
@@ -284,6 +305,9 @@ namespace Clutch {
 
 		CT_INFO("Destroying Vulkan Uniform Buffer");
 		m_VulkanUniformBuffer.reset();
+
+		CT_INFO("Destroying Vulkan TLAS");
+		m_VulkanTLAS.reset();
 
 		CT_INFO("Destroying Scene Buffer");
 		m_Scene.reset();

@@ -1,6 +1,7 @@
 #pragma once
 #include "Clutch/Core.h"
 #include "Clutch/Vertex.h"
+#include "Clutch/Material.h"
 #include "glm/glm.hpp"
 
 
@@ -28,6 +29,15 @@ namespace Clutch {
 		bool isEmissive() const { return m_IsEmissive; }
 		VkDescriptorSet getMaterialDescriptorSet() const;
 		uint64_t getBLASDeviceAddress() const;
+		uint64_t getVertexBufferAddress() const { return m_VertexBufferAddress; }
+		uint64_t getIndexBufferAddress() const { return m_IndexBufferAddress; }
+
+		uint32_t getTextureIndex() const { return m_TextureIndex; }
+		void setTextureIndex(uint32_t index) { m_TextureIndex = index; }
+
+		Material& getMaterial() { return m_MaterialProperties; }
+		const Material& getMaterial() const { return m_MaterialProperties; }
+		void setMaterial(const Material& material) { m_MaterialProperties = material; }
 
 	private:
 		std::unique_ptr<VulkanBuffer> m_ObjectMesh;
@@ -35,6 +45,10 @@ namespace Clutch {
 		glm::mat4 m_TransformMatrix;
 		bool m_IsEmissive;
 		std::unique_ptr<VulkanMaterial> m_Material;
+		Material m_MaterialProperties;
+		uint64_t m_VertexBufferAddress = 0;
+		uint64_t m_IndexBufferAddress = 0;
+		uint32_t m_TextureIndex = 0;
 	};
 
 }

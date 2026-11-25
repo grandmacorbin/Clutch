@@ -88,6 +88,31 @@ namespace Clutch {
 		if (ImGui::Checkbox("Show Grid", &showGrid))
 			m_VulkanGridPass->setEnabled(showGrid);
 
+		bool rtShadows = m_Scene->getUseRayTracedShadows();
+		if (ImGui::Checkbox("Ray Traced Shadows", &rtShadows))
+			m_Scene->setUseRayTracedShadows(rtShadows);
+
+		bool rtReflections = m_Scene->getUseRayTracedReflections();
+		if (ImGui::Checkbox("Ray Traced Reflections", &rtReflections))
+			m_Scene->setUseRayTracedReflections(rtReflections);
+
+		ImGui::Separator();
+		ImGui::Text("Materials");
+		const auto& sceneObjects = m_Scene->getSceneObjects();
+		if (!sceneObjects.empty())
+		{
+			static int selectedObject = 0;
+			selectedObject = std::clamp(selectedObject, 0, static_cast<int>(sceneObjects.size()) - 1);
+			ImGui::SliderInt("Object", &selectedObject, 0, static_cast<int>(sceneObjects.size()) - 1);
+
+			Clutch::Material& material = sceneObjects[selectedObject]->getMaterial();
+			ImGui::ColorEdit3("Base Color", glm::value_ptr(material.baseColor));
+			ImGui::SliderFloat("Metallic", &material.metallic, 0.0f, 1.0f);
+			ImGui::SliderFloat("Roughness", &material.roughness, 0.0f, 1.0f);
+			ImGui::SliderFloat("Transmission", &material.transmission, 0.0f, 1.0f);
+			ImGui::SliderFloat("IOR", &material.ior, 1.0f, 2.5f);
+		}
+
 		ImGui::Separator();
 		ImGui::Text("Sky");
 		glm::vec3 horizon = m_Scene->getHorizonColor();

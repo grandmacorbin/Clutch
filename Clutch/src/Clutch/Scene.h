@@ -23,6 +23,11 @@ namespace Clutch {
 
 		VulkanTexture* loadTexture(const std::string& filepath);
 
+		// All textures in one list for the shader's texture array: index 0 is the default
+		// white texture, index i + 1 is the i-th loaded texture.
+		uint32_t getTextureCount() const { return static_cast<uint32_t>(m_Textures.size()) + 1; }
+		VulkanTexture* getTexture(uint32_t index) const;
+
 		Light* addPointLight(glm::vec3 pos, glm::vec3 color);
 		Light* addDirectionalLight(glm::vec3 direction, glm::vec3 color);
 
@@ -42,6 +47,12 @@ namespace Clutch {
 		void setStarDensity(float density) { m_StarDensity = density; }
 		float getStarDensity() const { return m_StarDensity; }
 
+		void setUseRayTracedShadows(bool enabled) { m_UseRayTracedShadows = enabled; }
+		bool getUseRayTracedShadows() const { return m_UseRayTracedShadows; }
+
+		void setUseRayTracedReflections(bool enabled) { m_UseRayTracedReflections = enabled; }
+		bool getUseRayTracedReflections() const { return m_UseRayTracedReflections; }
+
 	private:
 		VulkanContext* m_VulkanContext;
 		VulkanPipeline* m_VulkanPipeline;
@@ -53,6 +64,8 @@ namespace Clutch {
 		glm::vec3 m_ZenithColor = glm::vec3(0.2f, 0.4f, 0.8f);
 		float m_StarIntensity = 0.0f;
 		float m_StarDensity = 180.0f;
+		bool m_UseRayTracedShadows = true;
+		bool m_UseRayTracedReflections = true;
 
 	};
 

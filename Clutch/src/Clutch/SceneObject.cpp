@@ -11,6 +11,9 @@ namespace Clutch {
 		  m_IsEmissive(isEmissive), m_Material(std::make_unique<VulkanMaterial>(context, pipeline, texture))
 	{
 		m_ObjectMesh->Init();
+		// Shaders read vertex/index data straight from these addresses when a reflection ray hits this object
+		m_VertexBufferAddress = VulkanMemoryUtils::getBufferDeviceAddress(context, m_ObjectMesh->getVertexBuffer());
+		m_IndexBufferAddress = VulkanMemoryUtils::getBufferDeviceAddress(context, m_ObjectMesh->getIndexBuffer());
 		m_Material->init();
 		m_BLAS = std::make_unique<VulkanBLAS>(context);
 		m_BLAS->init(m_ObjectMesh.get());

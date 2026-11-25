@@ -3,6 +3,8 @@
 #include "Layers/CameraController.h"
 #include "Layers/SceneLayer.h"
 #include "Layers/GalaxyLayer.h"
+#include "Layers/ShadowTestLayer.h"
+#include "Layers/WeekendLayer.h"
 
 class ExampleLayer : public Clutch::Layer
 {
@@ -29,7 +31,9 @@ public:
 	Sandbox()
 	{
 		//PushLayer(new ExampleLayer());
-		PushLayer(new GalaxyLayer());
+		//PushLayer(new GalaxyLayer());
+		//PushLayer(new ShadowTestLayer());
+		PushLayer(new WeekendLayer());
 		//PushLayer(new SceneLayer());
 		PushLayer(new CameraController(GetWindow().GetCamera()));
 
