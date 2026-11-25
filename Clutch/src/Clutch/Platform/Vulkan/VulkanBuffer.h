@@ -29,11 +29,11 @@ namespace Clutch {
 
 		VkBuffer getIndexBuffer() const { return m_IndexBuffer; }
 
-		const std::vector<Vertex> getVertices() const { return m_Vertices; }
+		const std::vector<Vertex>& getVertices() const { return m_Vertices; }
 
 		const uint32_t getVertexCount() const { return static_cast<uint32_t>(m_Vertices.size()); }
 
-		const std::vector<uint32_t> getIndices() const{ return m_Indices; }
+		const std::vector<uint32_t>& getIndices() const { return m_Indices; }
 
 		const uint32_t getIndexCount() const { return static_cast<uint32_t>(m_Indices.size()); }
 

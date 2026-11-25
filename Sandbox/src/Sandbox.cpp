@@ -5,6 +5,7 @@
 #include "Layers/GalaxyLayer.h"
 #include "Layers/ShadowTestLayer.h"
 #include "Layers/WeekendLayer.h"
+#include "Layers/EditorLayer.h"
 
 class ExampleLayer : public Clutch::Layer
 {
@@ -36,6 +37,7 @@ public:
 		PushLayer(new WeekendLayer());
 		//PushLayer(new SceneLayer());
 		PushLayer(new CameraController(GetWindow().GetCamera()));
+		PushLayer(new EditorLayer());
 
 	}
 

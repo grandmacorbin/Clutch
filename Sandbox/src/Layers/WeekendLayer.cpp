@@ -53,6 +53,7 @@ void WeekendLayer::OnAttach()
 	Clutch::SceneObject* ground = scene->addSceneObject(floorMesh.vertices, floorMesh.indices,
 		glm::scale(glm::mat4(1.0f), glm::vec3(0.5f)));
 	ground->setMaterial(lambertian(glm::vec3(0.5f)));
+	ground->setPickable(false);
 
 	Clutch::MeshData sphereMesh = Clutch::ModelLoader::Load("assets/models/Sphere.obj");
 	auto addSphere = [&](glm::vec3 center, float radius, const Clutch::Material& material)

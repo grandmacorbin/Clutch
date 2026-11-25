@@ -134,7 +134,7 @@ namespace Clutch {
 			};
 
 			VkDeviceAddress blasAddress = object->getBLASDeviceAddress();
-			if (blasAddress == 0)
+			if (blasAddress == 0 || !object->isVisible())
 				continue;
 
 			// glm is column-major (m[col][row]), VkTransformMatrixKHR is a row-major 3x4,

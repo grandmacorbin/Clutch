@@ -55,6 +55,7 @@ void ShadowTestLayer::OnAttach()
 	Clutch::SceneObject* floor = scene->addSceneObject(floorMesh.vertices, floorMesh.indices,
 		glm::scale(glm::mat4(1.0f), glm::vec3(0.1f)));
 	floor->setMaterial({ .baseColor = glm::vec3(0.5f), .metallic = 0.5f, .roughness = 0.1f });
+	floor->setPickable(false);
 
 	std::vector<Clutch::Vertex> cubeVerts;
 	std::vector<uint32_t> cubeIndices;

@@ -73,6 +73,7 @@ struct PushConstants {
 	float4x4 model;
 	float isEmissive;
 	uint objectIndex;
+	float isSelected;
 };
 [[vk::push_constant]]
 ConstantBuffer<PushConstants> pushConstants;
@@ -396,23 +397,35 @@ float3 ShadeGlass(float3 worldPos, float3 normal, float3 viewDir, float3 albedo,
 }
 
 
+// Editor selection highlight: a light orange tint plus a bright rim around the silhouette
+#define SELECTION_COLOR float3(1.0, 0.55, 0.1)
+
+float3 ApplySelectionHighlight(float3 color, float3 normal, float3 viewDir)
+{
+	float rim = pow(1.0 - saturate(dot(normal, viewDir)), 2.0);
+	return lerp(color, SELECTION_COLOR, 0.15) + SELECTION_COLOR * rim * 0.8;
+}
+
+
 [shader("fragment")]
 float4 fragMain(VSOutput vertIn) : SV_Target
 {
 	ObjectData self = objectData[pushConstants.objectIndex];
 	float3 albedo = diffuseTexture.Sample(vertIn.uv).rgb * self.baseColor.rgb;
 
-	if (pushConstants.isEmissive > 0.5)
-	{
-		float3 emissiveColor = vertIn.color * albedo * 2.0;
-		return float4(emissiveColor, 1.0);
-	}
-
 	float3 normal = normalize(vertIn.worldNormal);
 	float3 viewDir = normalize(ubo.viewPos.xyz - vertIn.worldPos);
 	// Culling is off, so we may be looking at the back of a triangle
 	if (dot(normal, viewDir) < 0.0)
 		normal = -normal;
+
+	if (pushConstants.isEmissive > 0.5)
+	{
+		float3 emissiveColor = vertIn.color * albedo * 2.0;
+		if (pushConstants.isSelected > 0.5)
+			emissiveColor = ApplySelectionHighlight(emissiveColor, normal, viewDir);
+		return float4(emissiveColor, 1.0);
+	}
 
 	float3 color = ShadeDirect(vertIn.worldPos, normal, viewDir, albedo, self.metallic, self.roughness);
 
@@ -444,6 +457,9 @@ float4 fragMain(VSOutput vertIn) : SV_Target
 			color = lerp(color, glass, self.transmission);
 		}
 	}
+
+	if (pushConstants.isSelected > 0.5)
+		color = ApplySelectionHighlight(color, normal, viewDir);
 
 	return float4(color, 1.0);
 }

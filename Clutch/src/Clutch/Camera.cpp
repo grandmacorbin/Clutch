@@ -31,4 +31,19 @@ namespace Clutch {
 
 
 
+	glm::vec3 Camera::getRayDirection(float mouseX, float mouseY, float viewportWidth, float viewportHeight) const
+	{
+		// Pixel -> NDC. The projection already flips Y for Vulkan, so the top of the window is NDC y = -1.
+		float x = 2.0f * mouseX / viewportWidth - 1.0f;
+		float y = 2.0f * mouseY / viewportHeight - 1.0f;
+
+		// Un-project two points on that pixel's line of sight and take the direction between them
+		glm::mat4 inverseViewProj = glm::inverse(m_ViewProjectionMatrix);
+		glm::vec4 nearPoint = inverseViewProj * glm::vec4(x, y, 0.0f, 1.0f);
+		glm::vec4 farPoint = inverseViewProj * glm::vec4(x, y, 1.0f, 1.0f);
+		nearPoint /= nearPoint.w;
+		farPoint /= farPoint.w;
+		return glm::normalize(glm::vec3(farPoint - nearPoint));
+	}
+
 }

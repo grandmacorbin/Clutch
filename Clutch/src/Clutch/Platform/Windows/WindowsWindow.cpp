@@ -102,7 +102,7 @@ namespace Clutch {
 					.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT
 				},
 			},
-			.pushConstantSize = sizeof(glm::mat4) + sizeof(float) + sizeof(uint32_t),
+			.pushConstantSize = sizeof(glm::mat4) + sizeof(float) + sizeof(uint32_t) + sizeof(float),
 			.pushConstantStageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT
 		};
 		m_VulkanPipeline = std::make_unique<VulkanPipeline>(m_VulkanContext, m_VulkanSwapchain.get(), objectConfig);

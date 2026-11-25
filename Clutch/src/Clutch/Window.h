@@ -33,6 +33,9 @@ namespace Clutch {
 		virtual Camera* GetCamera() const = 0;
 		virtual Scene* GetScene() const = 0;
 
+		// True while the mouse is over (or dragging) an ImGui window, so clicks shouldn't reach the scene
+		virtual bool IsUICapturingMouse() const = 0;
+
 		virtual void OnUpdate() = 0;
 
 		virtual unsigned int GetWidth() const = 0;

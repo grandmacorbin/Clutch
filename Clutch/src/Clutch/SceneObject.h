@@ -25,7 +25,28 @@ namespace Clutch {
 
 		const VulkanBuffer* getMesh() const { return m_ObjectMesh.get(); }
 		glm::mat4 getTransformMatrix() const { return m_TransformMatrix; }
-		void setTransformMatrix(glm::mat4 transform) { m_TransformMatrix = transform; }
+		// Sets the whole matrix (what layers use for animation) and splits it into position/rotation/scale
+		void setTransformMatrix(glm::mat4 transform);
+
+		// Transform as separate parts, which is what the editor edits. Rotation is Euler angles in degrees.
+		glm::vec3 getPosition() const { return m_Position; }
+		glm::vec3 getRotation() const { return m_Rotation; }
+		glm::vec3 getScale() const { return m_Scale; }
+		void setPosition(glm::vec3 position) { m_Position = position; rebuildTransformMatrix(); }
+		void setRotation(glm::vec3 rotationDegrees) { m_Rotation = rotationDegrees; rebuildTransformMatrix(); }
+		void setScale(glm::vec3 scale) { m_Scale = scale; rebuildTransformMatrix(); }
+
+		// Hidden objects are skipped by every pass (raster, shadow map, TLAS)
+		bool isVisible() const { return m_Visible; }
+		void setVisible(bool visible) { m_Visible = visible; }
+
+		// Non-pickable objects (e.g. a floor) are ignored by mouse clicks, so clicking the ground deselects
+		bool isPickable() const { return m_Pickable; }
+		void setPickable(bool pickable) { m_Pickable = pickable; }
+
+		// Ray test against this object's triangles. Ray is in world space; the direction does not need
+		// to be normalized. On a hit, outT is the distance along the ray in units of `direction`.
+		bool intersectRay(const glm::vec3& origin, const glm::vec3& direction, float& outT) const;
 		bool isEmissive() const { return m_IsEmissive; }
 		VkDescriptorSet getMaterialDescriptorSet() const;
 		uint64_t getBLASDeviceAddress() const;
@@ -40,9 +61,19 @@ namespace Clutch {
 		void setMaterial(const Material& material) { m_MaterialProperties = material; }
 
 	private:
+		void rebuildTransformMatrix();
+
 		std::unique_ptr<VulkanBuffer> m_ObjectMesh;
 		std::unique_ptr<VulkanBLAS> m_BLAS;
 		glm::mat4 m_TransformMatrix;
+		glm::vec3 m_Position = glm::vec3(0.0f);
+		glm::vec3 m_Rotation = glm::vec3(0.0f);
+		glm::vec3 m_Scale = glm::vec3(1.0f);
+		// Object-space bounding box, used to skip the triangle test for rays that miss it
+		glm::vec3 m_BoundsMin = glm::vec3(0.0f);
+		glm::vec3 m_BoundsMax = glm::vec3(0.0f);
+		bool m_Visible = true;
+		bool m_Pickable = true;
 		bool m_IsEmissive;
 		std::unique_ptr<VulkanMaterial> m_Material;
 		Material m_MaterialProperties;

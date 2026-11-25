@@ -26,6 +26,7 @@ namespace Clutch {
 		void* GetNativeWindow() const override;
 		Camera* GetCamera() const override;
 		Scene* GetScene() const override;
+		bool IsUICapturingMouse() const override { return m_VulkanImGui && m_VulkanImGui->wantsMouse(); }
 
 		void OnUpdate() override;
 

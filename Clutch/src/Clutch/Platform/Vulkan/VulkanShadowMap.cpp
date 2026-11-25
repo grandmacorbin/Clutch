@@ -207,6 +207,9 @@ namespace Clutch {
 
 		for (const auto& object : m_Scene->getSceneObjects())
 		{
+			if (!object->isVisible())
+				continue;
+
 			glm::mat4 model = object->getTransformMatrix();
 			vkCmdPushConstants(commandBuffer, m_VulkanShadowPipeline->getPipelineLayout(),
 				VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &model);

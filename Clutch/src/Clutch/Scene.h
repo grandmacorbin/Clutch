@@ -33,6 +33,15 @@ namespace Clutch {
 
 		bool removeSceneObject(SceneObject* object);
 
+		// Closest visible object hit by a world-space ray, or nullptr. outT is the hit distance along `direction`.
+		SceneObject* pick(const glm::vec3& origin, const glm::vec3& direction, float* outT = nullptr) const;
+
+		// The object the editor has selected (nullptr = nothing). Read by the renderer for the highlight
+		// and by ImGui for the Inspector.
+		SceneObject* getSelectedObject() const { return m_SelectedObject; }
+		void setSelectedObject(SceneObject* object) { m_SelectedObject = object; }
+		int getSceneObjectIndex(const SceneObject* object) const;
+
 		bool removeLight(Light* light);
 
 		const std::vector<std::unique_ptr<SceneObject>>& getSceneObjects() const { return m_SceneObjectList; }
@@ -65,6 +74,7 @@ namespace Clutch {
 		float m_StarIntensity = 0.0f;
 		float m_StarDensity = 180.0f;
 		bool m_UseRayTracedShadows = true;
+		SceneObject* m_SelectedObject = nullptr;
 		bool m_UseRayTracedReflections = true;
 
 	};

@@ -33,8 +33,11 @@ namespace Clutch {
 
 		void render(VkCommandBuffer commandBuffer);
 
+		bool wantsMouse() const;
+
 	private:
 		static void checkVkResult(VkResult err);
+		void drawInspector();
 
 		GLFWwindow* m_Window;
 		VulkanContext* m_VulkanContext;

@@ -36,6 +36,38 @@ namespace Clutch {
 		return object;
 	}
 
+	SceneObject* Scene::pick(const glm::vec3& origin, const glm::vec3& direction, float* outT) const
+	{
+		SceneObject* closestObject = nullptr;
+		float closestT = std::numeric_limits<float>::max();
+		for (const auto& object : m_SceneObjectList)
+		{
+			if (!object->isVisible() || !object->isPickable())
+				continue;
+
+			float t;
+			if (object->intersectRay(origin, direction, t) && t < closestT)
+			{
+				closestT = t;
+				closestObject = object.get();
+			}
+		}
+
+		if (outT && closestObject)
+			*outT = closestT;
+		return closestObject;
+	}
+
+	int Scene::getSceneObjectIndex(const SceneObject* object) const
+	{
+		for (size_t i = 0; i < m_SceneObjectList.size(); i++)
+		{
+			if (m_SceneObjectList[i].get() == object)
+				return static_cast<int>(i);
+		}
+		return -1;
+	}
+
 	VulkanTexture* Scene::getTexture(uint32_t index) const
 	{
 		if (index == 0 || index > m_Textures.size())
@@ -74,6 +106,9 @@ namespace Clutch {
 		{
 			return false;
 		}
+
+		if (m_SelectedObject == object)
+			m_SelectedObject = nullptr;
 
 		m_SceneObjectList.erase(it, m_SceneObjectList.end());
 		return true;

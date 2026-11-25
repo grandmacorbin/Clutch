@@ -49,6 +49,10 @@ namespace Clutch {
 
 		const glm::mat4 getViewProjectionMatrix() const { return m_ViewProjectionMatrix; }
 
+		// World-space direction (normalized) of the ray from the camera through a pixel.
+		// mouseX/mouseY are in window pixels with (0, 0) at the top-left.
+		glm::vec3 getRayDirection(float mouseX, float mouseY, float viewportWidth, float viewportHeight) const;
+
 	private:
 		void recalculateViewMatrix();
 		void recalculateProjectionMatrix();

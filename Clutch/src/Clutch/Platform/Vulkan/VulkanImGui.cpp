@@ -53,6 +53,11 @@ namespace Clutch {
 		ImGui::DestroyContext();
 	}
 
+	bool VulkanImGui::wantsMouse() const
+	{
+		return ImGui::GetIO().WantCaptureMouse;
+	}
+
 	void VulkanImGui::newFrame()
 	{
 		ImGui_ImplVulkan_NewFrame();
@@ -97,21 +102,7 @@ namespace Clutch {
 			m_Scene->setUseRayTracedReflections(rtReflections);
 
 		ImGui::Separator();
-		ImGui::Text("Materials");
-		const auto& sceneObjects = m_Scene->getSceneObjects();
-		if (!sceneObjects.empty())
-		{
-			static int selectedObject = 0;
-			selectedObject = std::clamp(selectedObject, 0, static_cast<int>(sceneObjects.size()) - 1);
-			ImGui::SliderInt("Object", &selectedObject, 0, static_cast<int>(sceneObjects.size()) - 1);
-
-			Clutch::Material& material = sceneObjects[selectedObject]->getMaterial();
-			ImGui::ColorEdit3("Base Color", glm::value_ptr(material.baseColor));
-			ImGui::SliderFloat("Metallic", &material.metallic, 0.0f, 1.0f);
-			ImGui::SliderFloat("Roughness", &material.roughness, 0.0f, 1.0f);
-			ImGui::SliderFloat("Transmission", &material.transmission, 0.0f, 1.0f);
-			ImGui::SliderFloat("IOR", &material.ior, 1.0f, 2.5f);
-		}
+		ImGui::TextWrapped("Click an object to edit it. Drag to move, Shift+drag to move up/down, Esc to deselect.");
 
 		ImGui::Separator();
 		ImGui::Text("Sky");
@@ -162,7 +153,59 @@ namespace Clutch {
 
 		ImGui::End();
 
+		drawInspector();
+
 		ImGui::Render();
+	}
+
+	void VulkanImGui::drawInspector()
+	{
+		SceneObject* selected = m_Scene->getSelectedObject();
+		if (!selected)
+			return;
+
+		// Docked to the right edge, mirroring the Debug panel on the left
+		ImGuiIO& io = ImGui::GetIO();
+		constexpr float inspectorWidth = 280.0f;
+		ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - inspectorWidth, 0), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(inspectorWidth, 0), ImGuiCond_Always); // height 0 = fit contents
+
+		bool open = true;
+		ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
+		ImGui::Begin("Inspector", &open, flags);
+
+		ImGui::Text("Object #%d%s", m_Scene->getSceneObjectIndex(selected), selected->isEmissive() ? " (emissive)" : "");
+
+		bool visible = selected->isVisible();
+		if (ImGui::Checkbox("Visible", &visible))
+			selected->setVisible(visible);
+
+		ImGui::SeparatorText("Transform");
+		glm::vec3 position = selected->getPosition();
+		if (ImGui::DragFloat3("Position", glm::value_ptr(position), 0.05f))
+			selected->setPosition(position);
+
+		glm::vec3 rotation = selected->getRotation();
+		if (ImGui::DragFloat3("Rotation", glm::value_ptr(rotation), 1.0f, -360.0f, 360.0f, "%.1f deg"))
+			selected->setRotation(rotation);
+
+		glm::vec3 scale = selected->getScale();
+		if (ImGui::DragFloat3("Scale", glm::value_ptr(scale), 0.01f, 0.001f, 100.0f))
+			selected->setScale(glm::max(scale, glm::vec3(0.001f))); // zero scale can't be inverted for picking
+
+		ImGui::SeparatorText("Material");
+		Material& material = selected->getMaterial();
+		ImGui::ColorEdit3("Base Color", glm::value_ptr(material.baseColor));
+		ImGui::SliderFloat("Metallic", &material.metallic, 0.0f, 1.0f);
+		ImGui::SliderFloat("Roughness", &material.roughness, 0.0f, 1.0f);
+		ImGui::SliderFloat("Transmission", &material.transmission, 0.0f, 1.0f);
+		ImGui::SliderFloat("IOR", &material.ior, 1.0f, 2.5f);
+
+		ImGui::End();
+
+		// The window's close button deselects
+		if (!open)
+			m_Scene->setSelectedObject(nullptr);
 	}
 
 	void VulkanImGui::render(VkCommandBuffer commandBuffer)

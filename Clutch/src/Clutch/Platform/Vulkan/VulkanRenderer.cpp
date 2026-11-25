@@ -257,13 +257,18 @@ namespace Clutch {
 		for (uint32_t objectIndex = 0; objectIndex < sceneObjects.size(); objectIndex++)
 		{
 			const auto& object = sceneObjects[objectIndex];
+			if (!object->isVisible())
+				continue;
+
 			struct ObjectPushConstants
 			{
 				glm::mat4 model;
 				float isEmissive;
 				uint32_t objectIndex; // index into the object data buffer (material lookup)
+				float isSelected;     // draws the editor highlight
 			} pushConstants{ object->getTransformMatrix(), object->isEmissive() ? 1.0f : 0.0f,
-				std::min(objectIndex, VulkanTLAS::MAX_INSTANCES - 1) };
+				std::min(objectIndex, VulkanTLAS::MAX_INSTANCES - 1),
+				object.get() == m_Scene->getSelectedObject() ? 1.0f : 0.0f };
 
 			vkCmdPushConstants(m_CommandBuffers[m_CurrentFrame], m_VulkanPipeline->getPipelineLayout(),
 				VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pushConstants), &pushConstants);
